@@ -8,29 +8,18 @@ import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.stereotype.Repository;
 
-import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
+/**
+ * Reads the IRS business mileage rates stored in {@code travel.irs_mileage_rate}.
+ * ESS never writes this table; new rates are added by hand with a migration.
+ */
 @Repository
 public class IrsMileageRateDao extends SqlBaseDao {
-
-    public void insertIrsRate(MileageRate mileageRate) {
-        MapSqlParameterSource params = new MapSqlParameterSource("rate", mileageRate.rate())
-                .addValue("startDate", toDate(mileageRate.startDate()))
-                .addValue("endDate", toDate(mileageRate.endDate()));
-        String sql = IrsMileageRateDao.SqlIrsRateQuery.INSERT_MILEAGE_RATE.getSql(schemaMap());
-        localNamedJdbc.update(sql, params);
-    }
-
-    public void updateEndDate(LocalDate oldStartDate, LocalDate newEndDate) {
-        MapSqlParameterSource params = new MapSqlParameterSource("old_start_date", Date.valueOf(oldStartDate))
-                .addValue("new_end_date", toDate(newEndDate));
-        String sql = SqlIrsRateQuery.UPDATE_END_DATE.getSql(schemaMap());
-        localNamedJdbc.update(sql, params);
-    }
 
     public MileageRate getMileageRate(LocalDate startDate) {
         MapSqlParameterSource params = new MapSqlParameterSource("date", toDate(startDate));
@@ -45,21 +34,26 @@ public class IrsMileageRateDao extends SqlBaseDao {
         }
     }
 
+    /**
+     * @return the stored rate with the latest start date, or empty if no rates are stored.
+     */
+    public Optional<MileageRate> getNewestMileageRate() {
+        String sql = SqlIrsRateQuery.GET_NEWEST_MILEAGE_RATE.getSql(schemaMap());
+        return localNamedJdbc.query(sql, new MileageRateMapper()).stream().findFirst();
+    }
+
     private enum SqlIrsRateQuery implements BasicSqlQuery {
 
-        INSERT_MILEAGE_RATE(
-                "INSERT INTO ${travelSchema}.irs_mileage_rate\n" +
-                        "VALUES (:startDate, :endDate, :rate)"
-        ),
-        UPDATE_END_DATE (
-                "UPDATE ${travelSchema}.irs_mileage_rate\n" +
-                        "set end_date = :new_end_date\n" +
-                        "where start_date = :old_start_date;"
-        ),
         GET_MILEAGE_RATE(
                 "SELECT m.start_date, m.end_date, m.rate \n " +
                         "FROM ${travelSchema}.irs_mileage_rate m \n " +
                         "WHERE :date BETWEEN m.start_date and m.end_date"
+        ),
+        GET_NEWEST_MILEAGE_RATE(
+                "SELECT m.start_date, m.end_date, m.rate \n" +
+                        "FROM ${travelSchema}.irs_mileage_rate m \n" +
+                        "ORDER BY m.start_date DESC, m.end_date DESC \n" +
+                        "LIMIT 1"
         );
 
         SqlIrsRateQuery(String sql) {
