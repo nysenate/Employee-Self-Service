@@ -32,11 +32,19 @@ public class IrsMileageRateCheckServiceTest {
 
     private static final String IRS_URL = "https://www.irs.gov/tax-professionals/standard-mileage-rates";
 
-    private final IrsMileageRateDao dao = mock(IrsMileageRateDao.class);
+    private Optional<MileageRate> newestStoredRate = Optional.empty();
+    private RuntimeException readFailure;
+    /** Returns {@link #newestStoredRate}, or throws {@link #readFailure} when one is set. */
+    private final IrsMileageRateReader rateReader = () -> {
+        if (readFailure != null) {
+            throw readFailure;
+        }
+        return newestStoredRate;
+    };
     private final SlackChatService slack = mock(SlackChatService.class);
     private String irsPage;
     private final IrsMileageRateCheckService service =
-            new IrsMileageRateCheckService(dao, slack, this::fetch);
+            new IrsMileageRateCheckService(rateReader, slack, this::fetch);
 
     private String fetchedUrl;
 
@@ -61,7 +69,6 @@ public class IrsMileageRateCheckServiceTest {
         assertTrue(check.upToDate());
         assertEquals(IRS_URL, fetchedUrl);
         verifyNoInteractions(slack);
-        assertOnlyReadNewestRate();
     }
 
     @Test
@@ -71,6 +78,15 @@ public class IrsMileageRateCheckServiceTest {
 
         assertTrue(service.checkMileageRates().upToDate());
         verifyNoInteractions(slack);
+    }
+
+    @Test
+    public void newestStoredRateIsReadAgainOnEachCheck() {
+        storeNewest("2024-01-01", "0.67");
+        assertFalse(service.checkMileageRates().upToDate());
+
+        storeNewest("2026-07-01", "0.76");
+        assertTrue(service.checkMileageRates().upToDate());
     }
 
     /* --- New rates --- */
@@ -89,7 +105,6 @@ public class IrsMileageRateCheckServiceTest {
         String message = onlySlackMessage();
         assertThat(message, containsString("0.78 from 2027-01-01"));
         assertThat(message, containsString(IRS_URL));
-        assertOnlyReadNewestRate();
     }
 
     @Test
@@ -117,7 +132,6 @@ public class IrsMileageRateCheckServiceTest {
         assertTrue(check.newRates().isEmpty());
         assertThat(onlySlackMessage(), allOf(containsString("2026-07-01"), containsString("0.75"),
                 containsString("0.76"), containsString("onflict")));
-        assertOnlyReadNewestRate();
     }
 
     /* --- No match --- */
@@ -134,7 +148,6 @@ public class IrsMileageRateCheckServiceTest {
         assertTrue(check.conflict().isEmpty());
         assertThat(onlySlackMessage(), allOf(containsString("0.76 from 2026-08-01 to 2999-12-31"),
                 containsString("o match")));
-        assertOnlyReadNewestRate();
     }
 
     /* --- Several findings --- */
@@ -151,7 +164,6 @@ public class IrsMileageRateCheckServiceTest {
         String message = onlySlackMessage();
         assertThat(message, allOf(containsString("o match"), containsString("0.67 from 2024-06-01"),
                 containsString("0.70 from 2025-01-01"), containsString("0.76 from 2026-07-01")));
-        assertOnlyReadNewestRate();
     }
 
     @Test
@@ -164,7 +176,6 @@ public class IrsMileageRateCheckServiceTest {
         assertEquals(List.of(published("2026-07-01", "0.76")), check.newRates());
         assertThat(onlySlackMessage(), allOf(containsString("onflict"), containsString("0.72 "),
                 containsString("0.725"), containsString("0.76 from 2026-07-01")));
-        assertOnlyReadNewestRate();
     }
 
     @Test
@@ -201,7 +212,7 @@ public class IrsMileageRateCheckServiceTest {
     @Test
     public void fetchErrorIsAProviderExceptionAndSentToSlack() {
         storeNewest("2026-07-01", "0.76");
-        IrsMileageRateCheckService failingFetch = new IrsMileageRateCheckService(dao, slack, url -> {
+        IrsMileageRateCheckService failingFetch = new IrsMileageRateCheckService(rateReader, slack, url -> {
             throw new SocketTimeoutException("Read timed out");
         });
 
@@ -209,13 +220,12 @@ public class IrsMileageRateCheckServiceTest {
 
         assertThat(ex.getCause(), instanceOf(SocketTimeoutException.class));
         assertThat(onlySlackMessage(), allOf(containsString("failed"), containsString("Read timed out")));
-        assertOnlyReadNewestRate();
     }
 
     @Test
     public void unsuccessfulResponseAlertGivesTheStatusLineNotTheBody() {
         storeNewest("2026-07-01", "0.76");
-        IrsMileageRateCheckService notFound = new IrsMileageRateCheckService(dao, slack, url -> {
+        IrsMileageRateCheckService notFound = new IrsMileageRateCheckService(rateReader, slack, url -> {
             throw new UnsuccessfulHttpReqException("A http request to url: " + url + " was unsuccessful. "
                     + "Response had a status code of: 404\nResponse content was: \n<html>Page not found</html>");
         });
@@ -225,7 +235,6 @@ public class IrsMileageRateCheckServiceTest {
         String message = onlySlackMessage();
         assertThat(message, containsString("status code of: 404"));
         assertThat(message, not(containsString("Page not found")));
-        assertOnlyReadNewestRate();
     }
 
     @Test
@@ -236,28 +245,25 @@ public class IrsMileageRateCheckServiceTest {
         assertThrows(ProviderException.class, service::checkMileageRates);
 
         assertThat(onlySlackMessage(), allOf(containsString("failed"), containsString("2027 (Mid-year)")));
-        assertOnlyReadNewestRate();
     }
 
     @Test
     public void databaseErrorIsRethrownAsIsAndSentToSlack() {
-        when(dao.getNewestMileageRate()).thenThrow(new DataAccessResourceFailureException("Connection refused"));
+        readFailure = new DataAccessResourceFailureException("Connection refused");
 
         assertThrows(DataAccessResourceFailureException.class, service::checkMileageRates);
 
         assertThat(onlySlackMessage(), allOf(containsString("failed"), containsString("Connection refused")));
-        assertOnlyReadNewestRate();
     }
 
     @Test
     public void emptyRateTableFailsAndIsSentToSlack() {
-        when(dao.getNewestMileageRate()).thenReturn(Optional.empty());
+        newestStoredRate = Optional.empty();
 
         RuntimeException ex = assertThrows(RuntimeException.class, service::checkMileageRates);
 
         assertThat(ex, not(instanceOf(ProviderException.class)));
         assertThat(onlySlackMessage(), allOf(containsString("failed"), containsString("irs_mileage_rate")));
-        assertOnlyReadNewestRate();
     }
 
     /* --- Slack unavailable --- */
@@ -276,7 +282,7 @@ public class IrsMileageRateCheckServiceTest {
     public void slackFailureDoesNotReplaceTheCheckFailure() {
         storeNewest("2026-07-01", "0.76");
         doThrow(new IllegalStateException("Slack is down")).when(slack).sendMessage(anyString());
-        IrsMileageRateCheckService failingFetch = new IrsMileageRateCheckService(dao, slack, url -> {
+        IrsMileageRateCheckService failingFetch = new IrsMileageRateCheckService(rateReader, slack, url -> {
             throw new SocketTimeoutException("Read timed out");
         });
 
@@ -294,13 +300,12 @@ public class IrsMileageRateCheckServiceTest {
         service.checkMileageRatesNightly();
 
         assertThat(onlySlackMessage(), containsString("0.76 from 2026-07-01"));
-        assertOnlyReadNewestRate();
     }
 
     @Test
     public void nightlyRunSendsFailuresToSlack() {
         storeNewest("2026-07-01", "0.76");
-        IrsMileageRateCheckService failingFetch = new IrsMileageRateCheckService(dao, slack, url -> {
+        IrsMileageRateCheckService failingFetch = new IrsMileageRateCheckService(rateReader, slack, url -> {
             throw new SocketTimeoutException("Read timed out");
         });
 
@@ -311,7 +316,7 @@ public class IrsMileageRateCheckServiceTest {
 
     @Test
     public void nightlyRunSendsDatabaseFailuresToSlack() {
-        when(dao.getNewestMileageRate()).thenThrow(new DataAccessResourceFailureException("Connection refused"));
+        readFailure = new DataAccessResourceFailureException("Connection refused");
 
         service.checkMileageRatesNightly();
 
@@ -330,13 +335,8 @@ public class IrsMileageRateCheckServiceTest {
     /* --- helpers --- */
 
     private void storeNewest(String startDate, String rate) {
-        when(dao.getNewestMileageRate()).thenReturn(Optional.of(
-                new MileageRate(LocalDate.parse(startDate), DateUtils.THE_FUTURE, rate)));
-    }
-
-    private void assertOnlyReadNewestRate() {
-        verify(dao, atLeastOnce()).getNewestMileageRate();
-        verifyNoMoreInteractions(dao);
+        newestStoredRate = Optional.of(
+                new MileageRate(LocalDate.parse(startDate), DateUtils.THE_FUTURE, rate));
     }
 
     /** Runs the nightly check twice; each run sends the same single alert. */
@@ -347,7 +347,6 @@ public class IrsMileageRateCheckServiceTest {
         ArgumentCaptor<String> messages = ArgumentCaptor.forClass(String.class);
         verify(slack, times(2)).sendMessage(messages.capture());
         assertEquals(messages.getAllValues().get(0), messages.getAllValues().get(1));
-        assertOnlyReadNewestRate();
     }
 
     private String onlySlackMessage() {

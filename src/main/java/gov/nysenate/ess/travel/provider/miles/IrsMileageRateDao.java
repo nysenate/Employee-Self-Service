@@ -19,7 +19,7 @@ import java.util.Optional;
  * ESS never writes this table; new rates are added by hand with a migration.
  */
 @Repository
-public class IrsMileageRateDao extends SqlBaseDao {
+public class IrsMileageRateDao extends SqlBaseDao implements IrsMileageRateReader {
 
     public MileageRate getMileageRate(LocalDate startDate) {
         MapSqlParameterSource params = new MapSqlParameterSource("date", toDate(startDate));
@@ -34,9 +34,7 @@ public class IrsMileageRateDao extends SqlBaseDao {
         }
     }
 
-    /**
-     * @return the stored rate with the latest start date, or empty if no rates are stored.
-     */
+    @Override
     public Optional<MileageRate> getNewestMileageRate() {
         String sql = SqlIrsRateQuery.GET_NEWEST_MILEAGE_RATE.getSql(schemaMap());
         return localNamedJdbc.query(sql, new MileageRateMapper()).stream().findFirst();

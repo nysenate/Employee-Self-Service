@@ -1,7 +1,6 @@
 package gov.nysenate.ess.travel.provider.miles;
 
 import gov.nysenate.ess.core.service.notification.slack.service.SlackChatService;
-import gov.nysenate.ess.core.util.HttpUtils;
 import gov.nysenate.ess.travel.provider.ProviderException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,24 +25,14 @@ public class IrsMileageRateCheckService {
 
     public static final String IRS_RATES_URL = "https://www.irs.gov/tax-professionals/standard-mileage-rates";
 
-    /** Fetches a page's HTML. */
-    @FunctionalInterface
-    public interface PageFetcher {
-        String fetch(String url) throws IOException;
-    }
-
-    private final IrsMileageRateDao irsMileageRateDao;
+    private final IrsMileageRateReader irsMileageRateReader;
     private final SlackChatService slackChatService;
     private final PageFetcher pageFetcher;
 
     @Autowired
-    public IrsMileageRateCheckService(IrsMileageRateDao irsMileageRateDao, SlackChatService slackChatService) {
-        this(irsMileageRateDao, slackChatService, HttpUtils::urlToString);
-    }
-
-    public IrsMileageRateCheckService(IrsMileageRateDao irsMileageRateDao, SlackChatService slackChatService,
+    public IrsMileageRateCheckService(IrsMileageRateReader irsMileageRateReader, SlackChatService slackChatService,
                                       PageFetcher pageFetcher) {
-        this.irsMileageRateDao = irsMileageRateDao;
+        this.irsMileageRateReader = irsMileageRateReader;
         this.slackChatService = slackChatService;
         this.pageFetcher = pageFetcher;
     }
@@ -97,7 +86,7 @@ public class IrsMileageRateCheckService {
     }
 
     private MileageRateCheck compareWithIrsPage() {
-        MileageRate newestStored = irsMileageRateDao.getNewestMileageRate()
+        MileageRate newestStored = irsMileageRateReader.getNewestMileageRate()
                 .orElseThrow(() -> new IllegalStateException("travel.irs_mileage_rate has no rates."));
         List<PublishedMileageRate> published =
                 IrsMileageRateParser.parseRatesBackTo(fetchIrsPage(), newestStored.startDate());

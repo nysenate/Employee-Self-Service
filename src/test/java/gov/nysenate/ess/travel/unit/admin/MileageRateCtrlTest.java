@@ -9,7 +9,7 @@ import gov.nysenate.ess.core.util.DateUtils;
 import gov.nysenate.ess.core.util.OutputUtils;
 import gov.nysenate.ess.travel.admin.MileageRateCtrl;
 import gov.nysenate.ess.travel.provider.miles.IrsMileageRateCheckService;
-import gov.nysenate.ess.travel.provider.miles.IrsMileageRateDao;
+import gov.nysenate.ess.travel.provider.miles.IrsMileageRateReader;
 import gov.nysenate.ess.travel.provider.miles.MileageRate;
 import org.apache.shiro.authz.Permission;
 import org.apache.shiro.authz.UnauthorizedException;
@@ -43,7 +43,7 @@ public class MileageRateCtrlTest {
     private static final String ENDPOINT = "/api/v1/admin/travel/miles/";
 
     private final Subject subject = mock(Subject.class);
-    private final IrsMileageRateDao dao = mock(IrsMileageRateDao.class);
+    private final IrsMileageRateReader rateReader = mock(IrsMileageRateReader.class);
     private final SlackChatService slack = mock(SlackChatService.class);
     private String irsPage = page(row("2027", "78"), row("2026 (July 1 – Dec. 31)", "76"));
     private IOException fetchError;
@@ -165,7 +165,7 @@ public class MileageRateCtrlTest {
 
     @Test
     public void databaseFailureIsApplicationError() throws Exception {
-        when(dao.getNewestMileageRate()).thenThrow(new DataAccessResourceFailureException("Connection refused"));
+        when(rateReader.getNewestMileageRate()).thenThrow(new DataAccessResourceFailureException("Connection refused"));
 
         Response response = callEndpoint();
 
@@ -176,7 +176,7 @@ public class MileageRateCtrlTest {
 
     @Test
     public void emptyRateTableIsApplicationError() throws Exception {
-        when(dao.getNewestMileageRate()).thenReturn(Optional.empty());
+        when(rateReader.getNewestMileageRate()).thenReturn(Optional.empty());
 
         Response response = callEndpoint();
 
@@ -198,7 +198,7 @@ public class MileageRateCtrlTest {
                 + "\"message\":\"Unauthorized access. The user does not have the necessary permissions.\"},"
                 + "\"user\":\"jdoe\",\"url\":\"http://localhost/api/v1/admin/travel/miles/\"}"), response.body());
         verify(subject).checkPermission(SimpleEssPermission.ADMIN.getPermission());
-        verifyNoInteractions(dao, slack);
+        verifyNoInteractions(rateReader, slack);
     }
 
     /* --- helpers --- */
@@ -206,7 +206,7 @@ public class MileageRateCtrlTest {
     private record Response(int status, JsonNode body) {}
 
     private Response callEndpoint() throws Exception {
-        IrsMileageRateCheckService service = new IrsMileageRateCheckService(dao, slack, url -> {
+        IrsMileageRateCheckService service = new IrsMileageRateCheckService(rateReader, slack, url -> {
             if (fetchError != null) {
                 throw fetchError;
             }
@@ -221,7 +221,7 @@ public class MileageRateCtrlTest {
     }
 
     private void storeNewest(String startDate, String rate) {
-        when(dao.getNewestMileageRate()).thenReturn(Optional.of(
+        when(rateReader.getNewestMileageRate()).thenReturn(Optional.of(
                 new MileageRate(LocalDate.parse(startDate), DateUtils.THE_FUTURE, rate)));
     }
 
