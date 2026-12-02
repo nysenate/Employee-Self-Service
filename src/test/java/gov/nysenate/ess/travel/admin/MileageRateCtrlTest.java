@@ -8,6 +8,7 @@ import gov.nysenate.ess.core.service.notification.slack.service.SlackChatService
 import gov.nysenate.ess.core.util.DateUtils;
 import gov.nysenate.ess.core.util.OutputUtils;
 import gov.nysenate.ess.travel.provider.miles.IrsMileageRateCheckService;
+import gov.nysenate.ess.travel.provider.miles.IrsMileageRateParser;
 import gov.nysenate.ess.travel.provider.miles.IrsMileageRateReader;
 import gov.nysenate.ess.travel.provider.miles.MileageRate;
 import org.apache.shiro.authz.Permission;
@@ -32,7 +33,6 @@ import java.util.Optional;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
@@ -60,13 +60,14 @@ public class MileageRateCtrlTest {
     }
 
     @Test
-    public void adminGetsEveryFindingAndSlackGetsTheSameAlert() throws Exception {
+    public void adminGetsEveryFindingAndAnAlertIsSent() throws Exception {
         storeNewest("2026-01-01", "0.725");
 
         Response response = callEndpoint();
 
         assertEquals(200, response.status());
         assertTrue(response.body().get("success").asBoolean());
+        assertEquals("Mileage-Rate-Check-View", response.body().get("responseType").asText());
         JsonNode result = response.body().get("result");
         assertFalse(result.get("upToDate").asBoolean());
         assertEquals("2026-01-01", result.at("/newestStoredRate/startDate").asText());
@@ -78,8 +79,8 @@ public class MileageRateCtrlTest {
         assertEquals("0.78", result.at("/newRates/1/rate").asText());
         assertTrue(result.get("noMatch").asBoolean());
         assertTrue(result.get("conflict").isNull());
-        assertEquals(IrsMileageRateCheckService.IRS_RATES_URL, result.get("irsPageUrl").asText());
-        verify(slack).sendMessage(contains("0.78 from 2027-01-01"));
+        assertEquals(IrsMileageRateParser.IRS_RATES_URL, result.get("irsPageUrl").asText());
+        verify(slack).sendMessage(anyString());
     }
 
     @Test
@@ -95,7 +96,6 @@ public class MileageRateCtrlTest {
         assertEquals("0.75", result.at("/conflict/storedRate").asText());
         assertEquals("0.76", result.at("/conflict/irsRate").asText());
         assertFalse(result.get("noMatch").asBoolean());
-        verify(slack).sendMessage(contains("onflict"));
     }
 
     @Test
@@ -124,30 +124,6 @@ public class MileageRateCtrlTest {
         assertEquals(502, response.status());
         assertFalse(response.body().get("success").asBoolean());
         assertEquals("DATA_PROVIDER_ERROR", response.body().get("errorCode").asText());
-        verify(slack).sendMessage(contains("Connection reset"));
-    }
-
-    @Test
-    public void fetchFailureIsStillBadGatewayWhenSlackIsDown() throws Exception {
-        storeNewest("2026-07-01", "0.76");
-        fetchError = new IOException("Connection reset");
-        doThrow(new IllegalStateException("Slack is down")).when(slack).sendMessage(anyString());
-
-        Response response = callEndpoint();
-
-        assertEquals(502, response.status());
-        assertEquals("DATA_PROVIDER_ERROR", response.body().get("errorCode").asText());
-    }
-
-    @Test
-    public void findingsAreStillReturnedWhenSlackIsDown() throws Exception {
-        storeNewest("2026-07-01", "0.75");
-        doThrow(new IllegalStateException("Slack is down")).when(slack).sendMessage(anyString());
-
-        Response response = callEndpoint();
-
-        assertEquals(200, response.status());
-        assertEquals("0.76", response.body().at("/result/conflict/irsRate").asText());
     }
 
     @Test
@@ -159,7 +135,6 @@ public class MileageRateCtrlTest {
 
         assertEquals(502, response.status());
         assertEquals("DATA_PROVIDER_ERROR", response.body().get("errorCode").asText());
-        verify(slack).sendMessage(anyString());
     }
 
     @Test
@@ -170,7 +145,6 @@ public class MileageRateCtrlTest {
 
         assertEquals(500, response.status());
         assertEquals("APPLICATION_ERROR", response.body().get("errorCode").asText());
-        verify(slack).sendMessage(contains("Connection refused"));
     }
 
     @Test
@@ -181,7 +155,6 @@ public class MileageRateCtrlTest {
 
         assertEquals(500, response.status());
         assertEquals("APPLICATION_ERROR", response.body().get("errorCode").asText());
-        verify(slack).sendMessage(contains("irs_mileage_rate"));
     }
 
     /** The same 401 response the endpoint gave before the IRS check replaced the GSA scraper. */

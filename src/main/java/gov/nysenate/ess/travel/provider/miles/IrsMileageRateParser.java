@@ -19,12 +19,14 @@ import java.util.regex.Pattern;
 
 /**
  * Reads business mileage rates from the IRS standard mileage rates page,
- * {@link IrsMileageRateCheckService#IRS_RATES_URL}.
+ * {@link #IRS_RATES_URL}.
  * <p>
  * The page has one table, newest row first. Its "Period" column gives when each rate starts,
  * and its "Business use" column gives the rate in cents per mile.
  */
 public final class IrsMileageRateParser {
+    public static final String IRS_RATES_URL = "https://www.irs.gov/tax-professionals/standard-mileage-rates";
+
     private static final String PERIOD_HEADER = "Period";
     private static final String BUSINESS_USE_HEADER = "Business use";
 

@@ -51,7 +51,7 @@ public class MileageRateCheckView implements ViewObject {
     }
 
     public String getIrsPageUrl() {
-        return IrsMileageRateCheckService.IRS_RATES_URL;
+        return IrsMileageRateParser.IRS_RATES_URL;
     }
 
     @Override

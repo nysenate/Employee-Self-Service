@@ -108,6 +108,14 @@ public class IrsMileageRateParserTest {
     }
 
     @Test
+    public void findsTheRateTableAmongOtherTables() {
+        String html = page(HEADERS, row("2027", "78"))
+                .replace("<body>", "<body><table><tr><th>Topic</th><th>Link</th></tr></table>");
+
+        assertEquals(List.of(rate("2027-01-01", "0.78")), IrsMileageRateParser.parseRatesBackTo(html, LONG_AGO));
+    }
+
+    @Test
     public void missingTableFails() {
         assertParseFails("<html><body><p>Moved</p></body></html>", "no table");
     }

@@ -9,7 +9,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -22,8 +21,6 @@ import java.util.List;
 @Service
 public class IrsMileageRateCheckService {
     private static final Logger logger = LoggerFactory.getLogger(IrsMileageRateCheckService.class);
-
-    public static final String IRS_RATES_URL = "https://www.irs.gov/tax-professionals/standard-mileage-rates";
 
     private final IrsMileageRateReader irsMileageRateReader;
     private final SlackChatService slackChatService;
@@ -49,7 +46,7 @@ public class IrsMileageRateCheckService {
         try {
             check = compareWithIrsPage();
         } catch (RuntimeException ex) {
-            String alert = "IRS mileage rate check failed: " + summary(ex) + "\n" + IRS_RATES_URL;
+            String alert = MileageRateCheckAlert.failure(ex);
             logger.error(alert, ex);
             sendToSlack(alert);
             throw ex;
@@ -57,7 +54,7 @@ public class IrsMileageRateCheckService {
         if (check.upToDate()) {
             logger.info("travel.irs_mileage_rate has the current IRS mileage rates.");
         } else {
-            String alert = findingsMessage(check);
+            String alert = MileageRateCheckAlert.findings(check);
             logger.warn(alert);
             sendToSlack(alert);
         }
@@ -95,43 +92,10 @@ public class IrsMileageRateCheckService {
 
     private String fetchIrsPage() {
         try {
-            return pageFetcher.fetch(IRS_RATES_URL);
+            return pageFetcher.fetch(IrsMileageRateParser.IRS_RATES_URL);
         } catch (IOException | RuntimeException ex) {
-            throw new ProviderException("Couldn't fetch the IRS mileage rate page: " + summary(ex), ex);
+            throw new ProviderException("Couldn't fetch the IRS mileage rate page: "
+                    + MileageRateCheckAlert.summary(ex), ex);
         }
-    }
-
-    private static String findingsMessage(MileageRateCheck check) {
-        MileageRate stored = check.newestStored();
-        List<String> lines = new ArrayList<>();
-        lines.add("IRS mileage rate check: travel.irs_mileage_rate needs a person to look at it. "
-                + "Its newest rate is " + describe(stored) + ".");
-        if (!check.newRates().isEmpty()) {
-            lines.add("New IRS rates that ESS doesn't have yet. Add them with a migration:");
-            check.newRates().forEach(rate ->
-                    lines.add("• " + rate.rate().toPlainString() + " from " + rate.startDate()));
-        }
-        check.conflict().ifPresent(irsRate ->
-                lines.add("Conflict: for " + stored.startDate() + " ESS has " + stored.rate().toPlainString()
-                        + " but the IRS page has " + irsRate.rate().toPlainString() + "."));
-        if (check.noMatch()) {
-            lines.add("No match: the IRS page has no rate starting " + stored.startDate()
-                    + ", the start date of the newest stored rate (" + describe(stored) + ").");
-        }
-        lines.add(IRS_RATES_URL);
-        return String.join("\n", lines);
-    }
-
-    private static String describe(MileageRate rate) {
-        return rate.rate().toPlainString() + " from " + rate.startDate() + " to " + rate.endDate();
-    }
-
-    /**
-     * The exception's type and the first line of its message. The message of an
-     * {@code UnsuccessfulHttpReqException} goes on to include the whole response body.
-     */
-    private static String summary(Exception ex) {
-        String message = ex.getMessage() == null ? "" : ex.getMessage().lines().findFirst().orElse("");
-        return ex.getClass().getSimpleName() + ": " + message;
     }
 }
