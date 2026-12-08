@@ -42,6 +42,17 @@ public class SqlAttachmentDao extends SqlBaseDao {
     }
 
     /**
+     * An unknown id gives no uploader and no applications.
+     */
+    public AttachmentOwners selectOwners(UUID attachmentId) {
+        MapSqlParameterSource params = new MapSqlParameterSource("attachmentId", attachmentId);
+        String sql = SqlAttachmentQuery.SELECT_OWNERS.getSql(schemaMap());
+        OwnersHandler handler = new OwnersHandler();
+        localNamedJdbc.query(sql, params, handler);
+        return handler.getResult();
+    }
+
+    /**
      * Saves an {@link Attachment Attachment's} metadata to the database.
      * <p>
      * This does not associate the attachment with a {@link TravelApplication},
@@ -49,11 +60,12 @@ public class SqlAttachmentDao extends SqlBaseDao {
      *
      * @param attachment
      */
-    public void saveAttachment(Attachment attachment) {
+    public void saveAttachment(Attachment attachment, int uploaderEmpId) {
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("attachmentId", attachment.getAttachmentId())
                 .addValue("originalFilename", attachment.getOriginalName())
-                .addValue("contentType", attachment.getContentType());
+                .addValue("contentType", attachment.getContentType())
+                .addValue("uploadedBy", uploaderEmpId);
         String sql = SqlAttachmentQuery.INSERT_ATTACHMENT.getSql(schemaMap());
         localNamedJdbc.update(sql, params);
     }
@@ -104,14 +116,21 @@ public class SqlAttachmentDao extends SqlBaseDao {
                 WHERE attachment_id = :attachmentId::uuid
                 """
         ),
+        SELECT_OWNERS("""
+                SELECT a.uploaded_by, aa.app_id
+                FROM ${travelSchema}.attachment a
+                LEFT JOIN ${travelSchema}.app_attachment aa USING (attachment_id)
+                WHERE a.attachment_id = :attachmentId
+                """
+        ),
         DELETE_ATTACHMENTS("""
                 DELETE FROM ${travelSchema}.app_attachment
                 WHERE app_id = :appId
                 """
         ),
         INSERT_ATTACHMENT("""
-                INSERT INTO ${travelSchema}.attachment(attachment_id, original_filename, content_type)
-                VALUES (:attachmentId, :originalFilename, :contentType)
+                INSERT INTO ${travelSchema}.attachment(attachment_id, original_filename, content_type, uploaded_by)
+                VALUES (:attachmentId, :originalFilename, :contentType, :uploadedBy)
                 """
         ),
         INSERT_APP_ATTACHMENT("""
@@ -149,6 +168,25 @@ public class SqlAttachmentDao extends SqlBaseDao {
 
         public List<Attachment> getResult() {
             return attachments;
+        }
+    }
+
+    private class OwnersHandler extends BaseHandler {
+
+        private Integer uploaderEmpId;
+        private List<Integer> appIds = new ArrayList<>();
+
+        @Override
+        public void processRow(ResultSet rs) throws SQLException {
+            uploaderEmpId = rs.getObject("uploaded_by", Integer.class);
+            Integer appId = rs.getObject("app_id", Integer.class);
+            if (appId != null) {
+                appIds.add(appId);
+            }
+        }
+
+        public AttachmentOwners getResult() {
+            return new AttachmentOwners(uploaderEmpId, appIds);
         }
     }
 

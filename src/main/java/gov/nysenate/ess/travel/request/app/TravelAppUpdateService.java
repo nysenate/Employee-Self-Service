@@ -17,6 +17,8 @@ import gov.nysenate.ess.travel.request.allowances.meal.MealPerDiems;
 import gov.nysenate.ess.travel.request.allowances.meal.MealPerDiemsFactory;
 import gov.nysenate.ess.travel.request.allowances.mileage.MileagePerDiem;
 import gov.nysenate.ess.travel.request.allowances.mileage.MileagePerDiems;
+import gov.nysenate.ess.travel.request.attachment.Attachment;
+import gov.nysenate.ess.travel.request.attachment.SqlAttachmentDao;
 import gov.nysenate.ess.travel.request.draft.Draft;
 import gov.nysenate.ess.travel.request.route.Leg;
 import gov.nysenate.ess.travel.request.route.Route;
@@ -25,6 +27,7 @@ import gov.nysenate.ess.travel.request.route.destination.Destination;
 import gov.nysenate.ess.travel.notifications.email.TravelEmailService;
 import gov.nysenate.ess.travel.review.ApplicationReview;
 import gov.nysenate.ess.travel.review.ApplicationReviewService;
+import org.apache.shiro.authz.AuthorizationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +40,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class TravelAppUpdateService {
@@ -53,6 +57,7 @@ public class TravelAppUpdateService {
     @Autowired private MileageAllowanceService mileageService;
     @Autowired private GsaAllowanceService gsaAllowanceService;
     @Autowired private LodgingPerDiemService lodgingPerDiemService;
+    @Autowired private SqlAttachmentDao attachmentDao;
 
     /**
      * Returns a new Amendment with the provided purpose of travel added to the amendment.
@@ -180,6 +185,7 @@ public class TravelAppUpdateService {
     public TravelApplication editTravelApp(int appId, TravelApplication proposed, Employee user) {
         travelApplicationService.lockApplication(appId);
         TravelApplication original = travelApplicationService.getTravelApplication(appId);
+        checkCanAttach(proposed.getAttachments(), original.getAttachments(), user);
         copyEditableFields(proposed, original);
         original.setModifiedBy(user);
         original.setModifiedDateTime(LocalDateTime.now());
@@ -196,6 +202,7 @@ public class TravelAppUpdateService {
         if (original.getStatus() == null || !original.getStatus().isDisapproved()) {
             throw new TravelResubmissionConflictException(appId);
         }
+        checkCanAttach(app.getAttachments(), original.getAttachments(), user);
         copyEditableFields(app, original);
         applicationReview.restart();
         original.setStatus(new TravelApplicationStatus(statusForPendingReviewer(applicationReview.pendingReviewerRole())));
@@ -227,12 +234,23 @@ public class TravelAppUpdateService {
         original.setAttachments(proposed.getAttachments());
     }
 
+    private void checkCanAttach(List<Attachment> proposed, List<Attachment> current, Employee user) {
+        Set<UUID> currentIds = current.stream().map(Attachment::getAttachmentId).collect(Collectors.toSet());
+        for (Attachment attachment : proposed) {
+            UUID id = attachment.getAttachmentId();
+            if (!currentIds.contains(id) && !attachmentDao.selectOwners(id).isUploadedBy(user.getEmployeeId())) {
+                throw new AuthorizationException("Employee " + user.getEmployeeId() + " may not attach " + id);
+            }
+        }
+    }
+
     /**
      * Creates and saves a new TravelApplication with one amendment {@code amd}.
      * This also creates and saves an ApplicationReview.
      */
     public TravelApplication submitTravelApplication(Draft draft, Employee submitter) {
         TravelApplication app = draft.getTravelApplication();
+        checkCanAttach(app.getAttachments(), List.of(), submitter);
         app.setCreatedBy(submitter);
         app.setModifiedBy(submitter);
         app.setTravelerDeptHeadEmpId(draft.getTraveler().getDeptHeadId());

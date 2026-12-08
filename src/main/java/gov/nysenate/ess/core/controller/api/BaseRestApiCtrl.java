@@ -98,6 +98,12 @@ public class BaseRestApiCtrl {
      * @param method
      */
     protected void checkTravelAppPermission(TravelApplication app, RequestMethod method) {
+        if (!isTravelAppPermitted(app, method)) {
+            throw new AuthorizationException("Unauthorized access. The user does not have the necessary permissions.");
+        }
+    }
+
+    protected boolean isTravelAppPermitted(TravelApplication app, RequestMethod method) {
         TravelPermissionBuilder submitterPerm = new TravelPermissionBuilder()
                 .forObject(TravelPermissionObject.TRAVEL_APPLICATION)
                 .forEmpId(app.getCreatedBy().getEmployeeId())
@@ -108,11 +114,7 @@ public class BaseRestApiCtrl {
                 .forEmpId(app.getTraveler().getEmployeeId())
                 .forAction(method);
 
-        if (getSubject().isPermitted(submitterPerm.buildPermission()) || getSubject().isPermitted(travelerPerm.buildPermission())) {
-            return;
-        } else {
-            throw new AuthorizationException("Unauthorized access. The user does not have the necessary permissions.");
-        }
+        return getSubject().isPermitted(submitterPerm.buildPermission()) || getSubject().isPermitted(travelerPerm.buildPermission());
     }
 
     /**

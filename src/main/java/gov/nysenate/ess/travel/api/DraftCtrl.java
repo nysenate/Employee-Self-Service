@@ -212,9 +212,10 @@ public class DraftCtrl extends BaseRestApiCtrl {
     public BaseResponse addAttachments(@RequestParam("file") MultipartFile[] files) throws IOException {
         checkHasPermission(SimpleTravelPermission.TRAVEL_SUBMIT_APP.getPermission(),
                 SimpleTravelPermission.TRAVEL_UI_EDIT_APP.getPermission());
+        int uploaderEmpId = getSubjectEmployeeId();
         List<Attachment> attachments = new ArrayList<>();
         for (MultipartFile file : files) {
-            attachments.add(attachmentService.uploadAttachment(file));
+            attachments.add(attachmentService.uploadAttachment(file, uploaderEmpId));
         }
 
         List<AttachmentView> attachmentViews = attachments.stream()

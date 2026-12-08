@@ -10,6 +10,7 @@ import gov.nysenate.ess.core.util.PaginatedList;
 import gov.nysenate.ess.core.util.SortOrder;
 import gov.nysenate.ess.travel.authorization.role.TravelRole;
 import gov.nysenate.ess.travel.request.attachment.Attachment;
+import gov.nysenate.ess.travel.request.attachment.AttachmentOwners;
 import gov.nysenate.ess.travel.request.attachment.SqlAttachmentDao;
 import gov.nysenate.ess.travel.request.app.*;
 import gov.nysenate.ess.travel.report.pdf.TravelAppPdfGenerator;
@@ -17,6 +18,7 @@ import gov.nysenate.ess.travel.review.ApplicationReview;
 import gov.nysenate.ess.travel.review.ApplicationReviewService;
 import gov.nysenate.ess.travel.utils.AttachmentService;
 import org.apache.commons.io.FileUtils;
+import org.apache.shiro.authz.AuthorizationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +34,7 @@ import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.EnumSet;
+import java.util.UUID;
 
 @RestController
 @RequestMapping(BaseRestApiCtrl.REST_PATH + "/travel")
@@ -144,9 +147,16 @@ public class TravelApplicationCtrl extends BaseRestApiCtrl {
     }
 
     @RequestMapping(value = "/applications/attachment/{uuid}", method = RequestMethod.GET)
-    public ResponseEntity<byte[]> getAttachment(@PathVariable String uuid) throws IOException {
-        Attachment attachment = attachmentDao.selectAttachment(uuid);
-        File attachmentFile = attachmentService.getAttachmentFile(uuid);
+    public ResponseEntity<byte[]> getAttachment(@PathVariable UUID uuid) throws IOException {
+        int callerId = getSubjectEmployeeId();
+        AttachmentOwners owners = attachmentDao.selectOwners(uuid);
+        boolean permitted = owners.isUploadedBy(callerId) || owners.appIds().stream()
+                .anyMatch(appId -> isTravelAppPermitted(appService.getTravelApplication(appId), RequestMethod.GET));
+        if (!permitted) {
+            throw new AuthorizationException("Unauthorized access. The user may not view attachment " + uuid);
+        }
+        Attachment attachment = attachmentDao.selectAttachment(uuid.toString());
+        File attachmentFile = attachmentService.getAttachmentFile(uuid.toString());
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.valueOf(attachment.getContentType()));
         byte[] bytes = FileUtils.readFileToByteArray(attachmentFile);
