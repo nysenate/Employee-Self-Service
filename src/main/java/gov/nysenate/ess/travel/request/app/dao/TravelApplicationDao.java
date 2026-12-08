@@ -5,9 +5,6 @@ import gov.nysenate.ess.travel.request.app.TravelApplicationQuery;
 import gov.nysenate.ess.travel.request.app.TravelApplicationStatus;
 import gov.nysenate.ess.core.util.PaginatedList;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
 public interface TravelApplicationDao {
 
     void saveTravelApplication(TravelApplication app);
@@ -19,6 +16,4 @@ public interface TravelApplicationDao {
     TravelApplication selectTravelApplication(int appId);
 
     PaginatedList<TravelApplication> selectTravelApplications(int userId, TravelApplicationQuery query);
-
-    List<TravelApplication> selectAllApplications(LocalDateTime fromDate, LocalDateTime toDate);
 }

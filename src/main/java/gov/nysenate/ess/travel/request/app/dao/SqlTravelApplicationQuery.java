@@ -40,11 +40,7 @@ enum SqlTravelApplicationQuery implements BasicSqlQuery {
                     "WHERE app.app_id = :appId"
     ),
     SELECT_APPS_FOR_USER(TravelApplicationSearchSql.SELECT),
-    COUNT_APPS_FOR_USER(TravelApplicationSearchSql.COUNT),
-    SELECT_APPS_BY_FROM_AND_TO_DATES(
-            TRAVEL_APP_SELECT.getSql() + "\n" +
-                    "WHERE created_date_time BETWEEN :fromDate AND :toDate"
-    );
+    COUNT_APPS_FOR_USER(TravelApplicationSearchSql.COUNT);
 
     private String sql;
 

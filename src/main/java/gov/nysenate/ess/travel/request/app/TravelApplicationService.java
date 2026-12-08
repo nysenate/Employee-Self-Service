@@ -5,10 +5,6 @@ import gov.nysenate.ess.core.util.PaginatedList;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.stream.Collectors;
-
 @Service
 public class TravelApplicationService {
 
@@ -30,18 +26,6 @@ public class TravelApplicationService {
      */
     public PaginatedList<TravelApplication> selectTravelApplications(int userId, TravelApplicationQuery query) {
         return travelApplicationDao.selectTravelApplications(userId, query);
-    }
-
-    /**
-     * Get a list of all travel applications.
-     *
-     * @return
-     */
-    public List<TravelApplication> selectAllTravelApplications(LocalDateTime from, LocalDateTime to) {
-        return travelApplicationDao.selectAllApplications(from, to).stream()
-                                    .filter(app -> app.getSubmittedDateTime() != null)
-                                    .collect(Collectors.toList());
-
     }
 
     public void saveApplication(TravelApplication app) {

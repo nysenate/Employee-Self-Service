@@ -8,9 +8,6 @@ import gov.nysenate.ess.core.model.base.InvalidRequestParamEx;
 import gov.nysenate.ess.core.util.LimitOffset;
 import gov.nysenate.ess.core.util.PaginatedList;
 import gov.nysenate.ess.core.util.SortOrder;
-import gov.nysenate.ess.travel.api.application.statistics.TravelApplicationStatisticsUtil;
-import gov.nysenate.ess.travel.api.application.statistics.TravelStatusCountDTO;
-import gov.nysenate.ess.travel.api.application.statistics.TravelStatusCountView;
 import gov.nysenate.ess.travel.authorization.role.TravelRole;
 import gov.nysenate.ess.travel.request.attachment.Attachment;
 import gov.nysenate.ess.travel.request.attachment.SqlAttachmentDao;
@@ -34,10 +31,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.EnumSet;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping(BaseRestApiCtrl.REST_PATH + "/travel")
@@ -74,34 +68,6 @@ public class TravelApplicationCtrl extends BaseRestApiCtrl {
             logger.error("Error generating pdf for appId: " + appId, ex);
             throw ex;
         }
-    }
-
-    @RequestMapping(value = "/applications/statistics")
-    public BaseResponse getTravelAppStatistics(
-            @RequestParam("fromDate") String fromDate,
-            @RequestParam(value = "toDate", required = false) String toDate) {
-
-        LocalDate fromLocalDate = parseISODate(fromDate, "from-date");
-        LocalDateTime fromLocalDateTime = fromLocalDate.atStartOfDay();
-        if (toDate == null || toDate.isEmpty()) {
-            toDate = LocalDate.now().toString();
-        }
-
-        LocalDate toLocalDate = parseISODate(toDate, "to-date");
-        LocalDateTime toLocalDateTime = toLocalDate.atStartOfDay();
-
-        List<TravelApplication> apps = appService.selectAllTravelApplications(fromLocalDateTime, toLocalDateTime);
-
-        List<TravelApplicationView> appViews = apps.stream()
-                .map(TravelApplicationView::new)
-                .collect(Collectors.toList());
-
-        List<TravelStatusCountDTO> appStatuses = TravelApplicationStatisticsUtil.getTravelStatusCount(appViews);
-
-        List<TravelStatusCountView> appStatsViews = appStatuses.stream()
-                .map(TravelStatusCountView::new)
-                .collect(Collectors.toList());
-        return ListViewResponse.of(appStatsViews);
     }
 
     /**
