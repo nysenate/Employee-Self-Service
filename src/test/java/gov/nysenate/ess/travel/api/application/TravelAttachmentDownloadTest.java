@@ -18,6 +18,7 @@ import org.junit.Test;
 import org.junit.experimental.categories.Category;
 import org.junit.rules.TemporaryFolder;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -105,8 +106,83 @@ public class TravelAttachmentDownloadTest {
         assertThrows(AuthorizationException.class, () -> download(unknown));
     }
 
+    @Test
+    public void htmlDownloadsInsteadOfOpening() throws Exception {
+        assertDownloads(downloadStoredAs("receipt.html", "text/html"), "receipt.html");
+    }
+
+    @Test
+    public void svgDownloadsInsteadOfOpening() throws Exception {
+        assertDownloads(downloadStoredAs("receipt.svg", "image/svg+xml"), "receipt.svg");
+    }
+
+    @Test
+    public void fileWithNoTypeDownloads() throws Exception {
+        assertDownloads(downloadStoredAs("receipt", null), "receipt");
+    }
+
+    @Test
+    public void fileWithUnreadableTypeDownloads() throws Exception {
+        assertDownloads(downloadStoredAs("receipt.bin", "notamime"), "receipt.bin");
+    }
+
+    @Test
+    public void pdfOpensInTheBrowser() throws Exception {
+        assertOpensInTheBrowser(downloadStoredAs("receipt.pdf", "application/pdf"),
+                MediaType.APPLICATION_PDF, "receipt.pdf");
+    }
+
+    @Test
+    public void imagesOpenInTheBrowser() throws Exception {
+        for (MediaType type : List.of(MediaType.IMAGE_PNG, MediaType.IMAGE_JPEG, MediaType.IMAGE_GIF)) {
+            assertOpensInTheBrowser(downloadStoredAs("receipt", type.toString()), type, "receipt");
+        }
+    }
+
+    @Test
+    public void storedTypeWithParametersStillOpensInTheBrowser() throws Exception {
+        assertOpensInTheBrowser(downloadStoredAs("receipt.png", "image/png;charset=UTF-8"),
+                MediaType.IMAGE_PNG, "receipt.png");
+    }
+
+    @Test
+    public void filenameWithQuotesLineBreaksAndNonAsciiCharactersSurvivesTheHeader() throws Exception {
+        String filename = "reçu \"final\"\r\n.doc";
+
+        ResponseEntity<byte[]> response = downloadStoredAs(filename, "application/msword");
+
+        assertEquals(filename, response.getHeaders().getContentDisposition().getFilename());
+        String header = response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION);
+        assertFalse(header.contains("\r") || header.contains("\n"));
+    }
+
     private ResponseEntity<byte[]> download(UUID attachmentId) throws Exception {
         return controller.getAttachment(attachmentId);
+    }
+
+    private ResponseEntity<byte[]> downloadStoredAs(String originalName, String contentType) throws Exception {
+        callAsEmployeeWithoutTravelRoles(UPLOADER_ID);
+        when(attachmentDao.selectOwners(ATTACHMENT_ID)).thenReturn(new AttachmentOwners(UPLOADER_ID, List.of()));
+        when(attachmentDao.selectAttachment(ATTACHMENT_ID.toString()))
+                .thenReturn(new Attachment(ATTACHMENT_ID, originalName, contentType));
+        return download(ATTACHMENT_ID);
+    }
+
+    private static void assertDownloads(ResponseEntity<byte[]> response, String filename) {
+        assertServed(response, MediaType.APPLICATION_OCTET_STREAM, "attachment", filename);
+    }
+
+    private static void assertOpensInTheBrowser(ResponseEntity<byte[]> response, MediaType type, String filename) {
+        assertServed(response, type, "inline", filename);
+    }
+
+    private static void assertServed(ResponseEntity<byte[]> response, MediaType type, String disposition,
+                                     String filename) {
+        HttpHeaders headers = response.getHeaders();
+        assertEquals(type, headers.getContentType());
+        assertEquals(disposition, headers.getContentDisposition().getType());
+        assertEquals(filename, headers.getContentDisposition().getFilename());
+        assertEquals("nosniff", headers.getFirst("X-Content-Type-Options"));
     }
 
     private void callAsEmployeeWithoutTravelRoles(int employeeId) {

@@ -63,7 +63,17 @@ export default function ReviewStep({
       );
       if (!response.ok) throw new Error("Document request failed");
       const documentUrl = URL.createObjectURL(await response.blob());
-      if (openedWindow) openedWindow.location = documentUrl;
+      if (
+        response.headers.get("Content-Disposition")?.startsWith("attachment")
+      ) {
+        openedWindow?.close();
+        const link = document.createElement("a");
+        link.href = documentUrl;
+        link.download = attachment.originalName;
+        document.body.append(link);
+        link.click();
+        link.remove();
+      } else if (openedWindow) openedWindow.location = documentUrl;
       else window.open(documentUrl, "_blank", "noopener,noreferrer");
       window.setTimeout(() => URL.revokeObjectURL(documentUrl), 60_000);
     } catch {

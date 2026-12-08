@@ -106,6 +106,7 @@ describe("ReviewStep", () => {
       "fetch",
       vi.fn(async (url) => ({
         ok: true,
+        headers: new Headers(),
         json: async () =>
           String(url).includes("mode-of-transportation")
             ? { result: [{ methodOfTravel: "CAR", displayName: "Car" }] }
@@ -236,6 +237,39 @@ describe("ReviewStep", () => {
       "/api/v1/travel/applications/attachment/file-id",
       { cache: "no-store" },
     );
+  });
+
+  it("saves a document the server sends as an attachment under its original name", async () => {
+    const draft = reviewDraft();
+    draft.amendment.attachments = [
+      { filename: "file-id", originalName: "agenda.docx" },
+    ];
+    const openedWindow = { close: vi.fn(), location: "", opener: window };
+    open.mockReturnValue(openedWindow);
+    const respond = fetch.getMockImplementation();
+    fetch.mockImplementation(async (url) => ({
+      ...(await respond(url)),
+      headers: new Headers({
+        "Content-Disposition": "attachment; filename*=UTF-8''agenda.docx",
+      }),
+    }));
+    const saved = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      function () {
+        saved.push({ download: this.download, href: this.href });
+      },
+    );
+    renderStep({ draft });
+
+    fireEvent.click(await screen.findByRole("link", { name: /agenda.docx/ }));
+
+    await waitFor(() =>
+      expect(saved).toEqual([
+        { download: "agenda.docx", href: "blob:document" },
+      ]),
+    );
+    expect(openedWindow.close).toHaveBeenCalled();
+    expect(openedWindow.location).toBe("");
   });
 
   it("uses every outbound destination in order and excludes return legs", () => {

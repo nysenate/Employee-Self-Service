@@ -22,8 +22,10 @@ import org.apache.shiro.authz.AuthorizationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -32,8 +34,11 @@ import org.springframework.web.context.request.WebRequest;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -41,6 +46,8 @@ import java.util.UUID;
 public class TravelApplicationCtrl extends BaseRestApiCtrl {
 
     private static final Logger logger = LoggerFactory.getLogger(TravelApplicationCtrl.class);
+    private static final List<MediaType> INLINE_ATTACHMENT_TYPES =
+            List.of(MediaType.APPLICATION_PDF, MediaType.IMAGE_PNG, MediaType.IMAGE_JPEG, MediaType.IMAGE_GIF);
 
     @Autowired private TravelApplicationService appService;
     @Autowired private ApplicationReviewService appReviewService;
@@ -157,9 +164,24 @@ public class TravelApplicationCtrl extends BaseRestApiCtrl {
         }
         Attachment attachment = attachmentDao.selectAttachment(uuid.toString());
         File attachmentFile = attachmentService.getAttachmentFile(uuid.toString());
+        Optional<MediaType> inlineType = inlineAttachmentType(attachment.getContentType());
+        ContentDisposition.Builder disposition =
+                inlineType.isPresent() ? ContentDisposition.inline() : ContentDisposition.attachment();
         HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.valueOf(attachment.getContentType()));
+        headers.setContentType(inlineType.orElse(MediaType.APPLICATION_OCTET_STREAM));
+        headers.setContentDisposition(
+                disposition.filename(attachment.getOriginalName(), StandardCharsets.UTF_8).build());
+        headers.set("X-Content-Type-Options", "nosniff");
         byte[] bytes = FileUtils.readFileToByteArray(attachmentFile);
         return new ResponseEntity<>(bytes, headers, HttpStatus.OK);
+    }
+
+    private static Optional<MediaType> inlineAttachmentType(String storedType) {
+        try {
+            MediaType stored = MediaType.parseMediaType(storedType);
+            return INLINE_ATTACHMENT_TYPES.stream().filter(stored::equalsTypeAndSubtype).findFirst();
+        } catch (InvalidMediaTypeException ex) {
+            return Optional.empty();
+        }
     }
 }
