@@ -7,6 +7,7 @@ import VideoAssignment from "app/views/myinfo/personnel/pec/task-assignments/ass
 import MoodleAssignment from "app/views/myinfo/personnel/pec/task-assignments/assignment-item/moodle-assignment/MoodleAssignment";
 import EthicsCourseAssignment from "app/views/myinfo/personnel/pec/task-assignments/assignment-item/ethics-course-assignment/EthicsCourseAssignment";
 import EthicsLiveAssignment from "app/views/myinfo/personnel/pec/task-assignments/assignment-item/ethics-live-assignment/EthicsLiveAssignment";
+import KnowBe4Assignment from "app/views/myinfo/personnel/pec/task-assignments/assignment-item/knowbe4-assignment/KnowBe4Assignment";
 import { useTaskAssignment } from "app/views/myinfo/personnel/pec/useTaskAssignment";
 import useRequireAuthedUser from "app/hooks/useRequireAuthedUser";
 
@@ -69,6 +70,8 @@ function AssignmentContent({ assignment }) {
       return <EthicsCourseAssignment assignment={assignment} />;
     case "ETHICS_LIVE_COURSE":
       return <EthicsLiveAssignment assignment={assignment} />;
+    case "KNOWBE4_COURSE":
+      return <KnowBe4Assignment assignment={assignment} />;
   }
 
   return <ErrorAlert title="Unsupported assignment type" />;

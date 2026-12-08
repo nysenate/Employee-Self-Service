@@ -4,7 +4,6 @@ import gov.nysenate.ess.core.dao.pec.assignment.PersonnelTaskAssignmentDao;
 import gov.nysenate.ess.core.dao.pec.assignment.PersonnelTaskAssignmentNotFoundEx;
 import gov.nysenate.ess.core.dao.pec.task.PersonnelTaskDao;
 import gov.nysenate.ess.core.dao.personnel.EmployeeDao;
-import gov.nysenate.ess.core.model.pec.PersonnelTask;
 import gov.nysenate.ess.core.model.pec.PersonnelTaskAssignment;
 import gov.nysenate.ess.core.model.pec.knowbe4.KnowBe4AssignmentID;
 import gov.nysenate.ess.core.service.pec.external.knowbe4.assignment.KnowBe4AssignmentAndProgress;
@@ -21,6 +20,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -64,99 +64,104 @@ public class KnowBe4RecordService {
         }
     }
 
+    /**
+     * Imports the enrollment records of every known KnowBe4 campaign.
+     * A campaign that can't be imported does not prevent the others from being imported.
+     *
+     * @throws IOException after all campaigns were attempted, if any of them failed.
+     */
     public void contactKnowBe4ForRecords() throws IOException {
         logger.info("Contacting KnowBe4 for assignment records");
 
-        for (KnowBe4AssignmentID knowBe4AssignmentID : this.knowBe4AssignmentIDList ) {
-            PersonnelTask task = personnelTaskDao.getPersonnelTask(knowBe4AssignmentID.getTaskID());
+        List<Integer> failedCampaignIds = new ArrayList<>();
+        for (KnowBe4AssignmentID knowBe4AssignmentID : this.knowBe4AssignmentIDList) {
+            try {
+                importCampaign(knowBe4AssignmentID);
+            } catch (Exception ex) {
+                logger.error("Failed to import KnowBe4 campaign {} for task {}",
+                        knowBe4AssignmentID.getID(), knowBe4AssignmentID.getTaskID(), ex);
+                failedCampaignIds.add(knowBe4AssignmentID.getID());
+            }
+        }
 
-                KnowBe4GetAllTrainingEnrollmentsRequest knowBe4RecordsRequest =
-                        new KnowBe4GetAllTrainingEnrollmentsRequest(knowBe4AssignmentID.getID(), apiClient, "true");
-
-                KnowBe4AssignmentAndProgressResponse response = knowBe4RecordsRequest.fetch();
-
-                List<KnowBe4AssignmentAndProgress> assignmentAndProgressList = response.getAssignmentsAndProgress();
-
-                while (assignmentAndProgressList != null) {
-
-                    logger.info("Currently Processing KB4 Task " + task.getTaskId() + "-" + knowBe4AssignmentID.getID() + " response Page: " + response.getCursorValue());
-
-                    if (assignmentAndProgressList.isEmpty()) {
-                        logger.error("No KnowBe4 assignment records found for: {}", knowBe4AssignmentID );
-                        continue;
-                    }
-
-                    processRecords(assignmentAndProgressList);
-
-                    if (response.getNextCursor() != null) {
-                        knowBe4RecordsRequest = knowBe4RecordsRequest.next(response);
-
-                        response = knowBe4RecordsRequest.fetch();
-
-                        if (response != null) {
-                            assignmentAndProgressList = response.getAssignmentsAndProgress();
-                        }
-                        else {
-                            assignmentAndProgressList = null;
-                        }
-                    }
-                    else {
-                        assignmentAndProgressList = null;
-                    }
-
-                }
+        if (!failedCampaignIds.isEmpty()) {
+            throw new IOException("Failed to import KnowBe4 campaigns: " + failedCampaignIds);
         }
         logger.info("Finished Processing KnowBe4 assignment records");
     }
 
+    private void importCampaign(KnowBe4AssignmentID knowBe4AssignmentID) throws IOException {
+        KnowBe4GetAllTrainingEnrollmentsRequest request =
+                new KnowBe4GetAllTrainingEnrollmentsRequest(knowBe4AssignmentID.getID(), apiClient, "true");
+
+        while (request != null) {
+            logger.info("Currently Processing KB4 Task {}-{} response Page: {}",
+                    knowBe4AssignmentID.getTaskID(), knowBe4AssignmentID.getID(), request.getCursorValue());
+
+            KnowBe4AssignmentAndProgressResponse response = request.fetch();
+            if (response == null || response.getAssignmentsAndProgress().isEmpty()) {
+                logger.warn("Received an empty page of KnowBe4 records for campaign {}, page {}",
+                        knowBe4AssignmentID.getID(), request.getCursorValue());
+                return;
+            }
+
+            processRecords(response.getAssignmentsAndProgress());
+            request = response.getNextCursor() == null ? null : request.next(response);
+        }
+    }
+
+    /** Processes each record individually, so that a bad record does not prevent the import of the others. */
     private void processRecords(List<KnowBe4AssignmentAndProgress> assignmentAndProgressList) {
         for (KnowBe4AssignmentAndProgress assignmentAndProgress : assignmentAndProgressList) {
-            int knowBe4UserEmpId = resolveEmployee( assignmentAndProgress.getUser() );
-            if ( knowBe4UserEmpId != -1 ) {
-
-                Integer knowBe4TaskID = getKnowbe4TaskID(assignmentAndProgress.getCampaign_id());
-                boolean completed = false;
-
-                if (assignmentAndProgress.getStatus().equalsIgnoreCase("passed")) {
-                    completed = true;
-                }
-
-                LocalDateTime completedAt = assignmentAndProgress.getCompletionDate();
-
-                try {
-                    PersonnelTaskAssignment currentTaskAssignment =
-                            personnelTaskAssignmentDao.getTaskForEmp(knowBe4UserEmpId,knowBe4TaskID);
-
-                    if ( currentTaskAssignment.isCompleted() || currentTaskAssignment.wasManuallyOverridden()) {
-                        continue;
-                    }
-                    else if ( currentTaskAssignment.getUpdateEmpId() != null &&
-                            currentTaskAssignment.getEmpId() != currentTaskAssignment.getUpdateEmpId() ) {
-                        continue;
-                    }
-                }
-                catch (PersonnelTaskAssignmentNotFoundEx ex) {
-                    //This means they dont have a task to insert so we dont need to do anything
-                }
-
-                PersonnelTaskAssignment taskToInsert = new PersonnelTaskAssignment(
-                        knowBe4TaskID,
-                        knowBe4UserEmpId,
-                        knowBe4UserEmpId,
-                        completedAt,
-                        completed,
-                        true,
-                        LocalDateTime.now(),
-                        null
-                );
-                personnelTaskAssignmentDao.updateAssignment(taskToInsert);
-
-
-            }
-            else {
-                logger.warn("Error importing KB4 Records! Could not find employee with email: " + assignmentAndProgress.getUser().getEmail());
+            try {
+                processRecord(assignmentAndProgress);
+            } catch (Exception ex) {
+                logger.error("Failed to import KnowBe4 enrollment {} of campaign {}",
+                        assignmentAndProgress == null ? null : assignmentAndProgress.getEnrollment_id(),
+                        assignmentAndProgress == null ? null : assignmentAndProgress.getCampaign_id(), ex);
             }
         }
+    }
+
+    private void processRecord(KnowBe4AssignmentAndProgress assignmentAndProgress) {
+        int knowBe4UserEmpId = resolveEmployee(assignmentAndProgress.getUser());
+        if (knowBe4UserEmpId == -1) {
+            logger.warn("Error importing KB4 Records! Could not find employee with email: " + assignmentAndProgress.getUser().getEmail());
+            return;
+        }
+
+        Integer knowBe4TaskID = getKnowbe4TaskID(assignmentAndProgress.getCampaign_id());
+        // A missing status is treated as incomplete, so the employee is still assigned the training.
+        boolean completed = "passed".equalsIgnoreCase(assignmentAndProgress.getStatus());
+        LocalDateTime completedAt = assignmentAndProgress.getCompletionDate();
+
+        try {
+            PersonnelTaskAssignment currentTaskAssignment =
+                    personnelTaskAssignmentDao.getTaskForEmp(knowBe4UserEmpId, knowBe4TaskID);
+
+            if (currentTaskAssignment.isCompleted() || currentTaskAssignment.wasManuallyOverridden()) {
+                return;
+            }
+            else if (currentTaskAssignment.getUpdateEmpId() != null &&
+                    currentTaskAssignment.getEmpId() != currentTaskAssignment.getUpdateEmpId()) {
+                return;
+            }
+        }
+        catch (PersonnelTaskAssignmentNotFoundEx ex) {
+            // The employee does not have this assignment yet, it will be inserted below.
+        }
+
+        PersonnelTaskAssignment taskToInsert = new PersonnelTaskAssignment(
+                knowBe4TaskID,
+                knowBe4UserEmpId,
+                knowBe4UserEmpId,
+                completedAt,
+                completed,
+                true,
+                LocalDateTime.now(),
+                null
+        );
+        personnelTaskAssignmentDao.updateAssignment(taskToInsert);
     }
 
     private Integer getKnowbe4TaskID(Integer assignmentID) {

@@ -53,6 +53,11 @@ const assignmentDisplayFields = (type) => {
       task.verb = "Complete";
       task.icon = <AcademicCapIcon className="size-4 text-teal-600" />;
       break;
+    case "KNOWBE4_COURSE":
+      task.verbPastTense = "Completed";
+      task.verb = "Complete";
+      task.icon = <AcademicCapIcon className="size-4 text-teal-600" />;
+      break;
   }
   return task;
 };

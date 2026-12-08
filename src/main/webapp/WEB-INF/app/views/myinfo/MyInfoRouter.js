@@ -2,7 +2,7 @@ import React from "react";
 import { ThemeContext, themes } from "app/ThemeContext";
 import Navigation from "app/components/Navigation";
 import AppLayout from "app/components/AppLayout";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import SummaryIndex from "app/views/myinfo/personnel/summary/SummaryIndex";
 import CheckHistoryIndex from "app/views/myinfo/payroll/checkhistory/CheckHistoryIndex";
 import EmergencyAlertInfoIndex from "app/views/myinfo/personnel/emergency-alert-info/EmergencyAlertInfoIndex";
@@ -50,6 +50,17 @@ export default function MyInfoRouter() {
               </RequirePermission>
             }
           />
+          {/* Legacy AngularJS to-do urls, still used by bookmarks and old emails. */}
+          <Route
+            path="personnel/todo"
+            element={
+              <Navigate to="/myinfo/personnel/tasks/assignments" replace />
+            }
+          />
+          <Route
+            path="personnel/todo/:taskType/:taskId"
+            element={<LegacyTaskRedirect />}
+          />
           <Route path="payroll/checkhistory" element={<CheckHistoryIndex />} />
           <Route
             path=""
@@ -59,6 +70,13 @@ export default function MyInfoRouter() {
         </Route>
       </Routes>
     </ThemeContext.Provider>
+  );
+}
+
+function LegacyTaskRedirect() {
+  const { taskId } = useParams();
+  return (
+    <Navigate to={`/myinfo/personnel/tasks/assignments/${taskId}`} replace />
   );
 }
 

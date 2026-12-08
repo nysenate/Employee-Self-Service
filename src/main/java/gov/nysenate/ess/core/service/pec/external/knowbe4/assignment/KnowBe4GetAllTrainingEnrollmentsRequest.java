@@ -31,10 +31,18 @@ public class KnowBe4GetAllTrainingEnrollmentsRequest {
         this.cursorValue = cursorValue;
     }
 
+    /**
+     * @return the page of enrollments, or null if KnowBe4 has none.
+     * @throws IOException if the request failed.
+     */
     public KnowBe4AssignmentAndProgressResponse fetch() throws IOException {
         String data = httpClient.get(endpoint());
 
-        if (data == null || "[]".equals(data.trim())) {
+        if (data == null) {
+            // The api client has already logged the response.
+            throw new IOException("KnowBe4 request failed: " + endpoint());
+        }
+        if ("[]".equals(data.trim())) {
             return null;
         }
 

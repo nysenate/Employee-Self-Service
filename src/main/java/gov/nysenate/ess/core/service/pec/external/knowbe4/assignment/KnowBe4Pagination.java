@@ -1,13 +1,16 @@
 package gov.nysenate.ess.core.service.pec.external.knowbe4.assignment;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class KnowBe4Pagination {
 
-    @JsonProperty("per_page")
+    @JsonProperty("perPage")
+    @JsonAlias("per_page")
     private Integer perPage;
 
-    @JsonProperty("next_cursor")
+    @JsonProperty("nextCursor")
+    @JsonAlias("next_cursor")
     private String nextCursor;
 
     public KnowBe4Pagination() {}
