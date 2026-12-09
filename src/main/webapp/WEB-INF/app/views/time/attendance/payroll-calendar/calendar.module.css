@@ -1,0 +1,153 @@
+/*
+ * Styling for the twelve month-at-a-glance calendars on the Payroll Calendar page.
+ * Base react-calendar styles come from "react-calendar/dist/Calendar.css"; this file
+ * only layers on the ESS specific sizing and date highlighting.
+ *
+ * The layout and highlight colors mirror the legacy AngularJS page, which rendered
+ * jQuery UI datepickers (assets/css/less/time.less). There the highlighting was applied
+ * to the inner span of each day rather than the whole table cell, which is why the
+ * backgrounds below sit on the tile's <abbr> instead of the tile itself.
+ */
+
+/* --- Legend swatch colors --- */
+
+.holidayLegend {
+  background: #d4ff60;
+}
+
+.partialHolidayLegend {
+  background: repeating-linear-gradient(
+    45deg,
+    #d4ff60,
+    #d4ff60 3px,
+    #fafafa 3px,
+    #fafafa 6px
+  );
+}
+
+.payPeriodEndLegend {
+  background: #b8e3eb;
+}
+
+/* --- Month calendar --- */
+
+/*
+ * The months are sized off this one font size -- every measurement below is in em --
+ * and are capped at the width the legacy datepickers used, then centered in their grid
+ * column so a wide viewport spreads the months out rather than inflating them.
+ * The doubled class name beats the library's own `.react-calendar` border rule.
+ */
+.monthCalendar.monthCalendar {
+  width: 100%;
+  max-width: 15em;
+  margin: 0 auto;
+  border: none;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.125em;
+}
+
+.monthCalendar :global(.react-calendar__month-view__weekdays) {
+  text-transform: none;
+  font-size: 0.8125em;
+  color: #444;
+}
+
+.monthCalendar :global(.react-calendar__month-view__weekdays__weekday) {
+  padding: 0.35em 0;
+}
+
+/* The weekday abbreviations are underlined by default. */
+.monthCalendar :global(.react-calendar__month-view__weekdays__weekday) abbr {
+  text-decoration: none;
+}
+
+.monthCalendar :global(.react-calendar__tile) {
+  position: relative;
+  padding: 1px;
+  font-size: 0.8125em;
+  color: #666;
+}
+
+/*
+ * The legacy page highlighted the day number's span, so every day gets a block that
+ * fills its cell apart from the one pixel gutter above. Highlights on neighboring days
+ * then read as separate boxes, as they do in production.
+ */
+.monthCalendar :global(.react-calendar__tile) abbr {
+  display: block;
+  padding: 0.2em 0;
+  border: 2px solid transparent;
+}
+
+/*
+ * Every tile is disabled because this calendar is display only, matching the legacy
+ * page where beforeShowDay marked all dates unselectable. Undo the library's
+ * disabled + weekend coloring so the highlight classes below control the appearance.
+ */
+.monthCalendar :global(.react-calendar__tile):disabled {
+  background-color: transparent;
+  color: inherit;
+  cursor: default;
+}
+
+.monthCalendar :global(.react-calendar__month-view__days__day--weekend) {
+  color: inherit;
+}
+
+/* --- Date highlighting --- */
+
+/*
+ * Doubled class names raise specificity above the library's own tile rules
+ * without resorting to !important.
+ */
+
+.monthCalendar .weekendDate.weekendDate {
+  color: #aaa;
+}
+
+.monthCalendar .currentDate.currentDate abbr {
+  border-color: #e64727;
+  font-weight: bold;
+}
+
+.monthCalendar .holidayDate.holidayDate abbr {
+  background: #d4ff60;
+}
+
+.monthCalendar .holidayDate.partialHolidayDate abbr {
+  background: repeating-linear-gradient(
+    45deg,
+    #d4ff60,
+    #d4ff60 3px,
+    #fafafa 3px,
+    #fafafa 6px
+  );
+}
+
+.monthCalendar .payPeriodEndDate.payPeriodEndDate abbr {
+  background: #b8e3eb;
+}
+
+/* A date that is both a holiday and a pay period end splits the tile diagonally. */
+.monthCalendar .holidayDate.payPeriodEndDate abbr {
+  background: linear-gradient(45deg, #d4ff60 49%, #b8e3eb 52%);
+}
+
+.monthCalendar .holidayDate.partialHolidayDate.payPeriodEndDate abbr {
+  background:
+    linear-gradient(45deg, transparent, transparent 50%, #b8e3eb 50%),
+    repeating-linear-gradient(
+      45deg,
+      #d4ff60,
+      #d4ff60 3px,
+      #fafafa 3px,
+      #fafafa 6px
+    );
+}
+
+/* Covers the tile so the title tooltip appears from anywhere within the date. */
+.tileTooltip {
+  position: absolute;
+  inset: 0;
+}

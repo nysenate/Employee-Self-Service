@@ -4,6 +4,7 @@ import com.google.common.collect.BoundType;
 import com.google.common.collect.Range;
 import com.google.common.eventbus.EventBus;
 import gov.nysenate.ess.core.model.auth.SenatePerson;
+import gov.nysenate.ess.core.model.auth.SimpleEssPermission;
 import gov.nysenate.ess.core.model.base.InvalidRequestParamEx;
 import gov.nysenate.ess.core.model.personnel.Employee;
 import gov.nysenate.ess.core.model.personnel.EmployeeNotFoundEx;
@@ -97,6 +98,12 @@ public class BaseRestApiCtrl {
      * @param method
      */
     protected void checkTravelAppPermission(TravelApplication app, RequestMethod method) {
+        if (!isTravelAppPermitted(app, method)) {
+            throw new AuthorizationException("Unauthorized access. The user does not have the necessary permissions.");
+        }
+    }
+
+    protected boolean isTravelAppPermitted(TravelApplication app, RequestMethod method) {
         TravelPermissionBuilder submitterPerm = new TravelPermissionBuilder()
                 .forObject(TravelPermissionObject.TRAVEL_APPLICATION)
                 .forEmpId(app.getCreatedBy().getEmployeeId())
@@ -107,11 +114,7 @@ public class BaseRestApiCtrl {
                 .forEmpId(app.getTraveler().getEmployeeId())
                 .forAction(method);
 
-        if (getSubject().isPermitted(submitterPerm.buildPermission()) || getSubject().isPermitted(travelerPerm.buildPermission())) {
-            return;
-        } else {
-            throw new AuthorizationException("Unauthorized access. The user does not have the necessary permissions.");
-        }
+        return getSubject().isPermitted(submitterPerm.buildPermission()) || getSubject().isPermitted(travelerPerm.buildPermission());
     }
 
     /**
@@ -120,6 +123,8 @@ public class BaseRestApiCtrl {
      * @return
      */
     protected int getSubjectEmployeeId() {
+        // First check the user is authed using a permission granted to everyone.
+        checkPermission(SimpleEssPermission.SENATE_EMPLOYEE.getPermission());
         SenatePerson person = (SenatePerson) getSubject().getPrincipals().getPrimaryPrincipal();
         return person.getEmployeeId();
     }

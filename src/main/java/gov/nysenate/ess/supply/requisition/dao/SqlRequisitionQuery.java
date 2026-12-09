@@ -49,11 +49,23 @@ public enum SqlRequisitionQuery implements BasicSqlQuery {
                 WHERE r.requisition_id = :requisitionId
             """),
 
+    SEARCH_REQUISITIONS_GET_IDS(
+            """
+            SELECT DISTINCT r.requisition_id
+            FROM ${supplySchema}.requisition r
+            JOIN ${supplySchema}.requisition_content rc
+                ON r.current_revision_id = rc.revision_id
+            JOIN ${supplySchema}.line_item li
+                USING(revision_id)
+            WHERE rc.destination ILIKE :destination
+                AND 
+            """
+    ),
+
     /**
      * Must use {@link SqlRequisitionDao#generateSearchQuery(SqlRequisitionQuery, String, OrderBy, LimitOffset) generateSearchQuery}
      * to complete partial queries.
      */
-
     SEARCH_REQUISITIONS_PARTIAL(
             """
                 SELECT *, count(*) OVER() as total_rows
@@ -62,7 +74,8 @@ public enum SqlRequisitionQuery implements BasicSqlQuery {
                 WHERE c.destination LIKE :destination AND Coalesce(c.customer_id::text, '') LIKE :customerId
                     AND Coalesce(c.issuing_emp_id::text, '') LIKE :issuerId
                     AND c.revision_id IN (SELECT i.revision_id FROM ${supplySchema}.line_item i WHERE i.item_id::text LIKE :itemId)
-                    AND c.status::text IN (:statuses) AND r.sfms_sync_status::text in (:sfmsSyncStatus) AND c.is_reconciled::text LIKE :isReconciled AND r.
+                    AND c.status::text IN (:statuses) AND r.sfms_sync_status::text in (:sfmsSyncStatus)
+                    AND c.is_reconciled = COALESCE(:isReconciled, c.is_reconciled) AND r.
             """),
 
     ORDER_HISTORY_PARTIAL(

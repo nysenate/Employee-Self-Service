@@ -6,7 +6,6 @@ import gov.nysenate.ess.travel.authorization.role.TravelRole;
 import gov.nysenate.ess.travel.authorization.role.TravelRoleFactory;
 import gov.nysenate.ess.travel.authorization.role.TravelRoles;
 import gov.nysenate.ess.travel.employee.TravelEmployee;
-import gov.nysenate.ess.travel.notifications.email.events.TravelAppEditedEmailEvent;
 import gov.nysenate.ess.travel.notifications.email.events.TravelPendingReviewEmailEvent;
 import gov.nysenate.ess.travel.provider.gsa.GsaAllowanceService;
 import gov.nysenate.ess.travel.provider.miles.MileageAllowanceService;
@@ -18,6 +17,8 @@ import gov.nysenate.ess.travel.request.allowances.meal.MealPerDiems;
 import gov.nysenate.ess.travel.request.allowances.meal.MealPerDiemsFactory;
 import gov.nysenate.ess.travel.request.allowances.mileage.MileagePerDiem;
 import gov.nysenate.ess.travel.request.allowances.mileage.MileagePerDiems;
+import gov.nysenate.ess.travel.request.attachment.Attachment;
+import gov.nysenate.ess.travel.request.attachment.SqlAttachmentDao;
 import gov.nysenate.ess.travel.request.draft.Draft;
 import gov.nysenate.ess.travel.request.route.Leg;
 import gov.nysenate.ess.travel.request.route.Route;
@@ -26,17 +27,20 @@ import gov.nysenate.ess.travel.request.route.destination.Destination;
 import gov.nysenate.ess.travel.notifications.email.TravelEmailService;
 import gov.nysenate.ess.travel.review.ApplicationReview;
 import gov.nysenate.ess.travel.review.ApplicationReviewService;
-import gov.nysenate.ess.travel.review.strategy.ReviewerStrategy;
-import gov.nysenate.ess.travel.review.strategy.ReviewerStrategyFactory;
+import org.apache.shiro.authz.AuthorizationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class TravelAppUpdateService {
@@ -52,8 +56,8 @@ public class TravelAppUpdateService {
     @Autowired private TravelRoleFactory travelRoleFactory;
     @Autowired private MileageAllowanceService mileageService;
     @Autowired private GsaAllowanceService gsaAllowanceService;
-    @Autowired private ReviewerStrategyFactory reviewerStrategyFactory;
     @Autowired private LodgingPerDiemService lodgingPerDiemService;
+    @Autowired private SqlAttachmentDao attachmentDao;
 
     /**
      * Returns a new Amendment with the provided purpose of travel added to the amendment.
@@ -174,34 +178,70 @@ public class TravelAppUpdateService {
 //    }
 
     /**
-     * Persists the edits in {@code amd} to the application.
-     *
-     * @param appId The id of the TravelApplication to modify.
-     * @param app   The edited travel application.
-     * @param user  The logged in user who is making these changes.
-     * @return
+     * Applies administrative corrections while preserving identity, status, and review history.
+     * The application lock keeps status changes made by reviewers from being overwritten.
      */
-    public TravelApplication editTravelApp(int appId, TravelApplication app, Employee user) {
-        saveAppEdits(app, user);
-        eventBus.post(new TravelAppEditedEmailEvent(app));
-        return app;
+    @Transactional(value = "localTxManager")
+    public TravelApplication editTravelApp(int appId, TravelApplication proposed, Employee user) {
+        travelApplicationService.lockApplication(appId);
+        TravelApplication original = travelApplicationService.getTravelApplication(appId);
+        checkCanAttach(proposed.getAttachments(), original.getAttachments(), user);
+        copyEditableFields(proposed, original);
+        original.setModifiedBy(user);
+        original.setModifiedDateTime(LocalDateTime.now());
+        travelApplicationService.saveApplication(original);
+        // Administrative corrections preserve review state and do not send notifications.
+        return original;
     }
 
-    private TravelApplication saveAppEdits(TravelApplication app, Employee user) {
-        app.setModifiedBy(user);
-        app.setModifiedDateTime(LocalDateTime.now());
-        travelApplicationService.saveApplication(app);
-        return app;
-    }
-
+    @Transactional(value = "localTxManager")
     public TravelApplication resubmitApp(int appId, TravelApplication app, Employee user) {
-        saveAppEdits(app, user);
-        app.setStatus(new TravelApplicationStatus(getApprovalStatus(app)));
-        travelApplicationService.saveApplication(app);
-        ApplicationReview applicationReview = appReviewService.getApplicationReviewByAppId(app.getAppId());
+        travelApplicationService.lockApplication(appId);
+        ApplicationReview applicationReview = appReviewService.getApplicationReviewByAppId(appId);
+        TravelApplication original = applicationReview.application();
+        if (original.getStatus() == null || !original.getStatus().isDisapproved()) {
+            throw new TravelResubmissionConflictException(appId);
+        }
+        checkCanAttach(app.getAttachments(), original.getAttachments(), user);
+        copyEditableFields(app, original);
+        applicationReview.restart();
+        original.setStatus(new TravelApplicationStatus(statusForPendingReviewer(applicationReview.pendingReviewerRole())));
+        original.setModifiedBy(user);
+        original.setModifiedDateTime(LocalDateTime.now());
+        travelApplicationService.saveApplication(original);
         appReviewService.saveApplicationReview(applicationReview);
-        eventBus.post(new TravelPendingReviewEmailEvent(applicationReview));
-        return app;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    eventBus.post(new TravelPendingReviewEmailEvent(applicationReview));
+                } catch (RuntimeException ex) {
+                    logger.error("Could not dispatch pending-review notification after resubmitting application {}",
+                            appId, ex);
+                }
+            }
+        });
+        return original;
+    }
+
+    private void copyEditableFields(TravelApplication proposed, TravelApplication original) {
+        original.setPurposeOfTravel(proposed.getPurposeOfTravel());
+        original.setRoute(proposed.getRoute());
+        original.setAllowances(proposed.getAllowances());
+        original.setMealPerDiems(proposed.getMealPerDiems());
+        original.setLodgingPerDiems(proposed.getLodgingPerDiems());
+        original.setMileagePerDiems(proposed.getMileagePerDiems());
+        original.setAttachments(proposed.getAttachments());
+    }
+
+    private void checkCanAttach(List<Attachment> proposed, List<Attachment> current, Employee user) {
+        Set<UUID> currentIds = current.stream().map(Attachment::getAttachmentId).collect(Collectors.toSet());
+        for (Attachment attachment : proposed) {
+            UUID id = attachment.getAttachmentId();
+            if (!currentIds.contains(id) && !attachmentDao.selectOwners(id).isUploadedBy(user.getEmployeeId())) {
+                throw new AuthorizationException("Employee " + user.getEmployeeId() + " may not attach " + id);
+            }
+        }
     }
 
     /**
@@ -210,27 +250,25 @@ public class TravelAppUpdateService {
      */
     public TravelApplication submitTravelApplication(Draft draft, Employee submitter) {
         TravelApplication app = draft.getTravelApplication();
+        checkCanAttach(app.getAttachments(), List.of(), submitter);
         app.setCreatedBy(submitter);
         app.setModifiedBy(submitter);
         app.setTravelerDeptHeadEmpId(draft.getTraveler().getDeptHeadId());
-        app.setStatus(new TravelApplicationStatus(getApprovalStatus(app)));
+        ApplicationReview appReview = appReviewService.createApplicationReview(app);
+        app.setStatus(new TravelApplicationStatus(statusForPendingReviewer(appReview.pendingReviewerRole())));
 
         travelApplicationService.saveApplication(app);
 
-        ApplicationReview appReview = appReviewService.createApplicationReview(app);
         appReviewService.saveApplicationReview(appReview);
+        eventBus.post(new TravelPendingReviewEmailEvent(appReview));
         return app;
     }
 
-    private AppStatus getApprovalStatus(TravelApplication app) {
-        ReviewerStrategy reviewerStrategy = reviewerStrategyFactory.createStrategy(app);
-        TravelRole roleToReview = reviewerStrategy.after(null);
-        AppStatus appStatus;
-        switch (roleToReview) {
-            case TRAVEL_ADMIN, SECRETARY_OF_THE_SENATE, MAJORITY_LEADER -> appStatus = AppStatus.TRAVEL_UNIT;
-            default -> appStatus = AppStatus.DEPARTMENT_HEAD;
-        }
-        return appStatus;
+    private AppStatus statusForPendingReviewer(TravelRole pendingReviewerRole) {
+        return switch (pendingReviewerRole) {
+            case TRAVEL_ADMIN, SECRETARY_OF_THE_SENATE, MAJORITY_LEADER -> AppStatus.TRAVEL_UNIT;
+            default -> AppStatus.DEPARTMENT_HEAD;
+        };
     }
 
 }

@@ -33,7 +33,7 @@ public class AttachmentService {
      * @param upload
      * @return A {@link Attachment} containing metadata about the file.
      */
-    public Attachment uploadAttachment(MultipartFile upload) throws IOException {
+    public Attachment uploadAttachment(MultipartFile upload, int uploaderEmpId) throws IOException {
         UUID attachmentId = UUID.randomUUID();
         String originalName = upload.getOriginalFilename();
         String contentType = upload.getContentType();
@@ -44,7 +44,7 @@ public class AttachmentService {
 
         Attachment attachment = new Attachment(attachmentId, originalName, contentType);
         // Save attachment to database.
-        attachmentDao.saveAttachment(attachment);
+        attachmentDao.saveAttachment(attachment, uploaderEmpId);
         return attachment;
     }
 
