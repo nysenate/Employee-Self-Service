@@ -58,6 +58,7 @@
         <configuration>
           <argLine>-Dlog4j.configurationFile=test.log4j2.xml ${mockito.javaagent}</argLine>
           <groups>gov.nysenate.ess.core.annotation.UnitTest</groups>
+          <redirectTestOutputToFile>true</redirectTestOutputToFile>
         </configuration>
       </plugin>
       <!-- Failsafe Plugin -->
