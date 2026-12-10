@@ -19,7 +19,7 @@ import gov.nysenate.ess.core.util.DateUtils;
 import gov.nysenate.ess.core.util.LimitOffset;
 import gov.nysenate.ess.core.util.PaginatedList;
 import gov.nysenate.ess.core.util.SortOrder;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -291,7 +291,7 @@ public class EssEmpTaskSearchService implements EmpTaskSearchService {
         return newResultList;
     }
 
-    private static @NotNull List<Integer> getToBeAssigned(List<Integer> activeTasks, EmployeeTaskSearchResult result, List<Integer> selected) {
+    private static @NonNull List<Integer> getToBeAssigned(List<Integer> activeTasks, EmployeeTaskSearchResult result, List<Integer> selected) {
         List<Integer> toBeAssigned = new ArrayList<>();
         List<Integer> assignedTasks = new ArrayList<>();
         for (PersonnelTaskAssignment task : result.getTasks()) {

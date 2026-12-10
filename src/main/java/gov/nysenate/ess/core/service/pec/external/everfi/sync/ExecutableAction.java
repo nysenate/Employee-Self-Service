@@ -1,7 +1,7 @@
 package gov.nysenate.ess.core.service.pec.external.everfi.sync;
 
 import gov.nysenate.ess.core.service.pec.external.everfi.category.EverfiCategoryLabel;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 
 import java.util.List;

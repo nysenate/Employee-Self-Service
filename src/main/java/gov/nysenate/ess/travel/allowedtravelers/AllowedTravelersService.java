@@ -2,7 +2,7 @@ package gov.nysenate.ess.travel.allowedtravelers;
 
 import gov.nysenate.ess.core.model.personnel.Employee;
 import gov.nysenate.ess.core.service.personnel.EmployeeInfoService;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -31,8 +31,7 @@ public class AllowedTravelersService {
      * @return A set of Employees {@code empId} can place travel requests for.
      * @see #forEmp(Employee)
      */
-    @NotNull
-    public Set<Employee> forEmpId(int empId) {
+    public @NonNull Set<Employee> forEmpId(int empId) {
         return forEmp(employeeInfoService.getEmployee(empId));
     }
 
@@ -47,8 +46,7 @@ public class AllowedTravelersService {
      * @return A set of employees the given {@code emp} is allowed to place travel requests for. May return an empty
      * set if the employee is not assigned to an RCH.
      */
-    @NotNull
-    public Set<Employee> forEmp(@NotNull Employee emp) {
+    public @NonNull Set<Employee> forEmp(@NonNull Employee emp) {
         Set<String> authorizedRchCodes = authorizedRchCodes(Objects.requireNonNull(emp));
         Set<Employee> activeEmployees = employeeInfoService.getAllEmployees(true);
 
@@ -82,7 +80,7 @@ public class AllowedTravelersService {
      * @param emp
      * @return A set of RCH Codes which {@code emp} is authorized to submit travel requests for.
      */
-    private Set<String> authorizedRchCodes(@NotNull Employee emp) {
+    private Set<String> authorizedRchCodes(@NonNull Employee emp) {
         Set<String> authorizedRchs = new HashSet<>();
 
         // Add the employess own RCH if they are assigned one.

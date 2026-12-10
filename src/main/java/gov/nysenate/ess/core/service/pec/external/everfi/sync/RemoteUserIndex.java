@@ -1,6 +1,6 @@
 package gov.nysenate.ess.core.service.pec.external.everfi.sync;
 
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -44,17 +44,17 @@ record RemoteUserIndex(
         empIdsWithUnmatchedMappings = Set.copyOf(empIdsWithUnmatchedMappings);
     }
 
-    public static RemoteUserIndex from(@NotNull Set<RemoteUser> remoteUsers) {
+    public static RemoteUserIndex from(@NonNull Set<RemoteUser> remoteUsers) {
         return from(remoteUsers, Set.of());
     }
 
-    public static RemoteUserIndex from(@NotNull EverfiUserSyncLoader.RemoteLoadResult remoteLoadResult) {
+    public static RemoteUserIndex from(EverfiUserSyncLoader.@NonNull RemoteLoadResult remoteLoadResult) {
         Objects.requireNonNull(remoteLoadResult, "remoteLoadResult must not be null");
         return from(remoteLoadResult.remoteUsers(), remoteLoadResult.empIdsWithUnmatchedMappings());
     }
 
-    public static RemoteUserIndex from(@NotNull Set<RemoteUser> remoteUsers,
-                                       @NotNull Set<Integer> empIdsWithUnmatchedMappings) {
+    public static RemoteUserIndex from(@NonNull Set<RemoteUser> remoteUsers,
+                                       @NonNull Set<Integer> empIdsWithUnmatchedMappings) {
         Objects.requireNonNull(remoteUsers, "remoteUsers must not be null");
         Objects.requireNonNull(empIdsWithUnmatchedMappings, "empIdsWithUnmatchedMappings must not be null");
 

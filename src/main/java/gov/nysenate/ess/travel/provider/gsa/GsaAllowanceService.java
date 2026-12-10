@@ -3,7 +3,7 @@ package gov.nysenate.ess.travel.provider.gsa;
 import gov.nysenate.ess.travel.request.address.TravelAddress;
 import gov.nysenate.ess.travel.provider.ProviderException;
 import gov.nysenate.ess.travel.utils.Dollars;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,8 +29,7 @@ public class GsaAllowanceService {
      *
      * @throws ProviderException if there is an issue connecting to the GSA API.
      */
-    @NotNull
-    public Dollars fetchMealRate(LocalDate date, String zip5) throws ProviderException {
+    public @NonNull Dollars fetchMealRate(LocalDate date, String zip5) throws ProviderException {
         GsaResponse res = gsaApi.queryGsaApi(date, zip5);
         return new Dollars(res.getMealTier());
     }
@@ -41,8 +40,7 @@ public class GsaAllowanceService {
      *
      * @throws ProviderException is there is an issue connecting to the GSA API.
      */
-    @NotNull
-    public Dollars fetchLodgingRate(LocalDate date, String zip5) throws ProviderException {
+    public @NonNull Dollars fetchLodgingRate(LocalDate date, String zip5) throws ProviderException {
         GsaResponse res = gsaApi.queryGsaApi(date, zip5);
         return new Dollars(res.getLodging(date));
     }

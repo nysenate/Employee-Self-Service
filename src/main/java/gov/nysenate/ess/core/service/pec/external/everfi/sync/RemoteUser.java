@@ -6,8 +6,8 @@ import gov.nysenate.ess.core.service.pec.external.everfi.category.EverfiManagedC
 import lombok.Builder;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.validator.routines.EmailValidator;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -25,12 +25,12 @@ import java.util.stream.Collectors;
 @Builder
 public record RemoteUser(
         @Nullable EverfiEmployeeMapping mapping,
-        @NotNull String remoteUuid,
+        @NonNull String remoteUuid,
         Integer remoteEmployeeId,
         boolean remoteActive,
         @Nullable String remoteFirstName,
         @Nullable String remoteLastName,
-        @NotNull String remoteEmail,
+        @NonNull String remoteEmail,
         List<EverfiCategoryLabel> categoryLabels
 ) {
     public RemoteUser {

@@ -151,42 +151,45 @@
   </build>
 
   <properties>
-    <apache.shiro.version>2.0.2</apache.shiro.version>
-    <c3p0.version>0.9.5.5</c3p0.version>
+    <apache.shiro.version>2.2.1</apache.shiro.version>
+    <c3p0.version>0.15.1</c3p0.version>
     <commons-csv.version>1.10.0</commons-csv.version>
-    <commons-fileupload.version>1.5</commons-fileupload.version>
+    <commons-fileupload.version>1.6.0</commons-fileupload.version>
     <commons-io.version>2.22.0</commons-io.version>
-    <commons-lang3.version>3.14.0</commons-lang3.version>
+    <commons-lang3.version>3.21.0</commons-lang3.version>
     <commons-text.version>1.11.0</commons-text.version>
-    <commons-validator.version>1.8.0</commons-validator.version>
-    <assertj.version>3.27.6</assertj.version>
+    <commons-validator.version>1.11.0</commons-validator.version>
+    <assertj.version>3.27.7</assertj.version>
+    <bouncycastle.version>1.86</bouncycastle.version>
     <ehcache.version>3.9.9</ehcache.version>
     <flyway.version>12.5.0</flyway.version>
-    <freemarker.version>2.3.31</freemarker.version>
+    <freemarker.version>2.3.35</freemarker.version>
     <gson.version>2.14.0</gson.version>
-    <guava.version>32.1.3-jre</guava.version>
+    <guava.version>33.8.0-jre</guava.version>
     <guice.version>5.1.0</guice.version>
     <hamcrest.version>1.3</hamcrest.version>
     <hierarchicalcontextrunner.version>4.12.2</hierarchicalcontextrunner.version>
     <httpclient.version>4.5.14</httpclient.version>
-    <jackson.version>2.21.3</jackson.version>
+    <jackson.version>2.21.8</jackson.version>
     <jakarta.mail.version>2.0.5</jakarta.mail.version>
     <jakarta.servlet-api.version>6.1.0</jakarta.servlet-api.version>
     <javax-cache.version>1.1.1</javax-cache.version>
-    <jsoup.version>1.22.2</jsoup.version>
+    <jsoup.version>1.24.1</jsoup.version>
+    <jspecify.version>1.0.1</jspecify.version>
     <jstl.version>1.2</jstl.version>
     <junit.version>4.13.2</junit.version>
-    <log4j.version>2.26.0</log4j.version>
+    <log4j.version>2.26.1</log4j.version>
     <lombok.version>1.18.42</lombok.version>
     <mockito.version>5.23.0</mockito.version>
     <mockito.javaagent>-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar</mockito.javaagent>
+    <okhttp.version>4.12.0</okhttp.version>
     <oracle.driver.version>19.30.0.0</oracle.driver.version>
     <pdfbox.version>2.0.27</pdfbox.version>
-    <postgres-jdbc.version>42.7.11</postgres-jdbc.version>
+    <postgres-jdbc.version>42.7.14</postgres-jdbc.version>
     <slf4j.version>2.0.18</slf4j.version>
-    <spring.version>6.2.18</spring.version>
-    <spring.ldap.version>2.4.1</spring.ldap.version>
-    <tomcat.version>11.0.22</tomcat.version>
+    <spring.version>6.2.19</spring.version>
+    <spring.ldap.version>3.3.8</spring.ldap.version>
+    <tomcat.version>11.0.27</tomcat.version>
 
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -207,6 +210,19 @@
         <version>${spring.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <!-- Transitive dependencies whose owning library has no release carrying a patched version. -->
+      <!-- Shiro's password hashing -->
+      <dependency>
+        <groupId>org.bouncycastle</groupId>
+        <artifactId>bcprov-jdk18on</artifactId>
+        <version>${bouncycastle.version}</version>
+      </dependency>
+      <!-- google-maps-services' HTTP client, which in turn brings in okio -->
+      <dependency>
+        <groupId>com.squareup.okhttp3</groupId>
+        <artifactId>okhttp</artifactId>
+        <version>${okhttp.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -294,13 +310,14 @@
     <!-- Spring LDAP -->
     <dependency>
       <groupId>org.springframework.ldap</groupId>
-      <artifactId>spring-ldap-core-tiger</artifactId>
+      <artifactId>spring-ldap-core</artifactId>
       <version>${spring.ldap.version}</version>
       <exclusions>
         <exclusion>
-<!--      spring-ldap depends on an old version of spring-tx. To avoid a version conflict, exclude it here and use the one packaged with spring-jdbc-->
-          <groupId>org.springframework</groupId>
-          <artifactId>spring-tx</artifactId>
+          <!-- Declared by spring-ldap but referenced by none of its classes, and a minor version behind
+               the micrometer artifacts that Spring Framework brings in. -->
+          <groupId>io.micrometer</groupId>
+          <artifactId>micrometer-core</artifactId>
         </exclusion>
       </exclusions>
     </dependency>
@@ -526,6 +543,13 @@
       <groupId>com.google.guava</groupId>
       <artifactId>guava</artifactId>
       <version>${guava.version}</version>
+    </dependency>
+
+    <!-- Nullness annotations -->
+    <dependency>
+      <groupId>org.jspecify</groupId>
+      <artifactId>jspecify</artifactId>
+      <version>${jspecify.version}</version>
     </dependency>
 
     <dependency>

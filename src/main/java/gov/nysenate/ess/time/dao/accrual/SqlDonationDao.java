@@ -5,11 +5,11 @@ import com.google.common.collect.Multimap;
 import com.google.common.collect.Range;
 import gov.nysenate.ess.core.dao.base.SqlBaseDao;
 import gov.nysenate.ess.core.model.personnel.Employee;
+import org.jspecify.annotations.NonNull;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Nonnull;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -46,7 +46,7 @@ public class SqlDonationDao extends SqlBaseDao implements DonationDao {
         private final Multimap<LocalDate, BigDecimal> resultsMap = ArrayListMultimap.create();
 
         @Override
-        public void processRow(@Nonnull ResultSet rs) throws SQLException {
+        public void processRow(@NonNull ResultSet rs) throws SQLException {
             resultsMap.put(getLocalDate(rs, "donationDate"), rs.getBigDecimal("donationHours"));
         }
     }

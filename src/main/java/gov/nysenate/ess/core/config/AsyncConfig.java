@@ -5,7 +5,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.Filter;
 import org.apache.logging.log4j.core.LoggerContext;
 import org.apache.logging.log4j.core.filter.LevelMatchFilter;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
@@ -110,12 +110,12 @@ public class AsyncConfig implements SchedulingConfigurer, AsyncConfigurer {
         private static final Logger logger = LoggerFactory.getLogger(CustomThrowableHandler.class);
 
         @Override
-        public void handleError(@NotNull Throwable t) {
+        public void handleError(@NonNull Throwable t) {
             logThrowable("scheduled", t);
         }
 
         @Override
-        public void handleUncaughtException(@NotNull Throwable ex, @NotNull Method method, @NotNull Object... params) {
+        public void handleUncaughtException(@NonNull Throwable ex, @NonNull Method method, Object @NonNull ... params) {
             logThrowable("async", ex);
         }
 
