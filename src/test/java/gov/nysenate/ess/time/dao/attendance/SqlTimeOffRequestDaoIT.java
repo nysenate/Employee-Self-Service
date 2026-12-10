@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -348,7 +349,7 @@ public class SqlTimeOffRequestDaoIT extends BaseTest {
         request.setDays(dayList);
 
         String text = "I am a comment";
-        TimeOffRequestComment commentOne = new TimeOffRequestComment(requestId, 123, text);
+        TimeOffRequestComment commentOne = new TimeOffRequestComment(requestId, 123, nowInMicros(), text);
         List<TimeOffRequestComment> commentList = new ArrayList<>();
         commentList.add(commentOne);
         request.setComments(commentList);
@@ -456,7 +457,7 @@ public class SqlTimeOffRequestDaoIT extends BaseTest {
         comments.add(commentTwo);
         comments.add(commentThree);
         request.setComments(comments);
-        LocalDateTime newTimestamp = LocalDateTime.now();
+        LocalDateTime newTimestamp = nowInMicros();
         request.setTimestamp(newTimestamp);
 
         //update the request
@@ -570,6 +571,9 @@ public class SqlTimeOffRequestDaoIT extends BaseTest {
         assertTrue("Employee 2's request was not returned.", EmpIds.contains(2));
     }
 
-
+    /** Postgres timestamps hold microseconds, and the system clock can report nanoseconds. */
+    private static LocalDateTime nowInMicros() {
+        return LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+    }
 }
 
