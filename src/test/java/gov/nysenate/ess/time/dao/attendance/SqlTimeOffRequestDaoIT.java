@@ -11,13 +11,10 @@ import gov.nysenate.ess.time.model.attendance.TimeOffStatus;
 import gov.nysenate.ess.time.model.payroll.MiscLeaveType;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.sql.Time;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -27,10 +24,7 @@ import static org.junit.Assert.*;
 
 @Category(IntegrationTest.class)
 @Transactional(DatabaseConfig.localTxManager)
-public class SqlTimeOffRequestDaoTest extends BaseTest {
-
-    private static final Logger logger = LoggerFactory.getLogger(SqlTimeOffRequestDaoTest.class);
-
+public class SqlTimeOffRequestDaoIT extends BaseTest {
     @Autowired
     private SqlTimeOffRequestDao sqlTimeOffRequestDao;
 
