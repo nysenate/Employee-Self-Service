@@ -29,7 +29,7 @@ mvn clean package -DskipTests
 ```
 
 ### Run Specific Test
-Tests are split by JUnit 4 category (`@UnitTest` and `@IntegrationTest`). Each plugin's `<groups>` is fixed in `pom.xml`, so passing `-Dgroups` on the command line has no effect.
+Tests are split by JUnit 4 category (`@UnitTest` and `@IntegrationTest`). Each plugin's `<groups>` is fixed in `pom.xml`, so passing `-Dgroups` on the command line has no effect. Surefire writes what unit tests print, logs included, to `target/surefire-reports/<fully.qualified.ClassName>-output.txt`, one file per test class. Test failures still print to the console, and so does integration test output.
 ```bash
 # Run only unit tests
 mvn test

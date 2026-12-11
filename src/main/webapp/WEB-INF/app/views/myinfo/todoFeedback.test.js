@@ -18,9 +18,6 @@ import {
   useSearchTaskAssignments,
   useSearchPotentialAssignments,
 } from "./personnel/pec/useTaskAssignment";
-vi.mock("app/hooks/useRequireAuthedUser", () => ({
-  default: () => ({ data: { employeeId: 1 } }),
-}));
 afterEach(() => vi.unstubAllGlobals());
 
 function setup(element) {
@@ -41,7 +38,11 @@ function deferred() {
   });
   return { promise, resolve };
 }
-const response = (data, ok = true) => ({ ok, json: async () => data });
+const response = (data, ok = true, status = ok ? 200 : 500) => ({
+  ok,
+  status,
+  json: async () => data,
+});
 
 const employee = {
   employeeId: 2,
@@ -52,12 +53,27 @@ const employee = {
 };
 const task = { taskId: 3, title: "Security training", active: true };
 it.each([
-  ["Complete Manually", "Confirm Completion", "Task marked complete."],
-  ["Deactivate Assignment", "Deactivate Assignment", "Assignment deactivated."],
-  ["Assign Task", "Proceed", "Task assigned."],
+  [
+    "Complete Manually",
+    "Confirm Completion",
+    "Task marked complete.",
+    "/api/v1/admin/personnel/task/override/completion/2/3/true",
+  ],
+  [
+    "Deactivate Assignment",
+    "Deactivate Assignment",
+    "Assignment deactivated.",
+    "/api/v1/admin/personnel/task/override/activation/2/3/false",
+  ],
+  [
+    "Assign Task",
+    "Proceed",
+    "Task assigned.",
+    "/api/v1/admin/personnel/task/override/assign/2/3",
+  ],
 ])(
   "keeps the %s dialog open on failure and blocks dismissal during progress",
-  async (openLabel, confirmLabel, success) => {
+  async (openLabel, confirmLabel, success, overrideUrl) => {
     const pending = deferred();
     vi.stubGlobal(
       "fetch",
@@ -113,6 +129,21 @@ it.each([
       within(dialog).getByRole("button", { name: "Cancel" }),
     ).toBeEnabled();
     expect(screen.queryByText(success)).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      overrideUrl,
+      expect.objectContaining({ method: "POST" }),
+    );
+
+    // A denied request explains itself instead of suggesting a retry.
+    fetch.mockResolvedValueOnce(response({ authorized: false }, false, 401));
+    fireEvent.click(within(dialog).getByRole("button", { name: confirmLabel }));
+    expect(
+      await within(dialog).findByText(
+        "You do not have permission to change task assignments.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(success)).not.toBeInTheDocument();
+
     fetch.mockResolvedValue(response({ success: true }));
     fireEvent.click(within(dialog).getByRole("button", { name: confirmLabel }));
     expect(await screen.findByText(success)).toBeVisible();

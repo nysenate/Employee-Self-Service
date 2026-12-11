@@ -277,20 +277,6 @@ public class RequisitionRestApiCtrl extends BaseRestApiCtrl {
         return ListViewResponse.of(requisitions.stream().map(RequisitionView::new).collect(Collectors.toList()));
     }
 
-    /**
-     * Checks that a user can view an individual requisition.
-     * User can view if they are the customer or the requisition destination
-     * is the user's work location.
-     *
-     * @param requisition The requisition being requested.
-     */
-    private void checkViewRequisitionPermissions(Requisition requisition) {
-        if (!getSubject().isPermitted(RequisitionPermission.forCustomer(requisition.getCustomer().getEmployeeId(), RequestMethod.GET))
-                && !getSubject().isPermitted(RequisitionPermission.forDestination(requisition.getDestination().getLocId().toString(), RequestMethod.GET))) {
-            throw new UnauthorizedException();
-        }
-    }
-
     @ResponseStatus(HttpStatus.CONFLICT)
     @ExceptionHandler(ConcurrentRequisitionUpdateException.class)
     @ResponseBody

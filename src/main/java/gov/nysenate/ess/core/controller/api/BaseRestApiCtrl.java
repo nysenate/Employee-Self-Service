@@ -10,6 +10,8 @@ import gov.nysenate.ess.core.model.personnel.Employee;
 import gov.nysenate.ess.core.model.personnel.EmployeeNotFoundEx;
 import gov.nysenate.ess.core.service.personnel.EmployeeInfoService;
 import gov.nysenate.ess.core.util.LimitOffset;
+import gov.nysenate.ess.supply.authorization.permission.RequisitionPermission;
+import gov.nysenate.ess.supply.requisition.model.Requisition;
 import gov.nysenate.ess.travel.request.app.TravelApplication;
 import gov.nysenate.ess.travel.authorization.permission.TravelPermissionBuilder;
 import gov.nysenate.ess.travel.authorization.permission.TravelPermissionObject;
@@ -19,6 +21,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.authz.AuthorizationException;
 import org.apache.shiro.authz.Permission;
+import org.apache.shiro.authz.UnauthorizedException;
 import org.apache.shiro.subject.Subject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -115,6 +118,20 @@ public class BaseRestApiCtrl {
                 .forAction(method);
 
         return getSubject().isPermitted(submitterPerm.buildPermission()) || getSubject().isPermitted(travelerPerm.buildPermission());
+    }
+
+    /**
+     * Checks that a user can view an individual requisition.
+     * User can view if they are the customer or the requisition destination
+     * is the user's work location.
+     *
+     * @param requisition The requisition being requested.
+     */
+    protected void checkViewRequisitionPermissions(Requisition requisition) {
+        if (!getSubject().isPermitted(RequisitionPermission.forCustomer(requisition.getCustomer().getEmployeeId(), RequestMethod.GET))
+                && !getSubject().isPermitted(RequisitionPermission.forDestination(requisition.getDestination().getLocId().toString(), RequestMethod.GET))) {
+            throw new UnauthorizedException();
+        }
     }
 
     /**

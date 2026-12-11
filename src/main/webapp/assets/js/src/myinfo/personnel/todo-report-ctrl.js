@@ -358,20 +358,19 @@
 
             var params = {
                 empId: selectedEmpId,
-                taskId: selectedTaskId,
-                updateEmpID: appProps.user.employeeId
+                taskId: selectedTaskId
             };
 
-            if (changingActiveStatus) {
-                UpdatePersonnelTaskAssignmentActiveStatusApi.get(params).$promise.catch($scope.handleErrorResponse);
-            }
-            else {
-                UpdatePersonnelTaskAssignmentCompletionApi.get(params).$promise.catch($scope.handleErrorResponse);
-            }
-
-
+            var api = changingActiveStatus
+                ? UpdatePersonnelTaskAssignmentActiveStatusApi
+                : UpdatePersonnelTaskAssignmentCompletionApi;
             resetTaskOverrideVars();
-            init();
+            // Reload only after the save finishes, so the list shows the updated assignment.
+            api.save(params).$promise
+                .then(function () {
+                    init();
+                })
+                .catch($scope.handleErrorResponse);
         }
 
         function rejectTaskOverride() {

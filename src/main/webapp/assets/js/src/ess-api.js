@@ -201,24 +201,21 @@ essApi.factory('PersonnelAssignmentApi', ['$resource', 'appProps', function ($re
 }]);
 
 essApi.factory('UpdatePersonnelTaskAssignmentCompletionApi', ['$resource', 'appProps', function ($resource, appProps) {
-    return $resource(appProps.apiPath + '/admin/personnel/task/overrride/:updateEmpID/:taskId/true/:empId', {
-        updateEmpID: '@updateEmpID',
+    return $resource(appProps.apiPath + '/admin/personnel/task/override/completion/:empId/:taskId/true', {
         taskId: '@taskId',
         empId: '@empId'
     });
 }]);
 
 essApi.factory('InsertPersonnelTaskAssignmentApi', ['$resource', 'appProps', function ($resource, appProps) {
-    return $resource(appProps.apiPath + '/admin/personnel/task/overrride/:updateEmpID/:taskId/:empId', {
-        updateEmpID: '@updateEmpID',
+    return $resource(appProps.apiPath + '/admin/personnel/task/override/assign/:empId/:taskId', {
         taskId: '@taskId',
         empId: '@empId'
     });
 }]);
 
 essApi.factory('UpdatePersonnelTaskAssignmentActiveStatusApi', ['$resource', 'appProps', function ($resource, appProps) {
-    return $resource(appProps.apiPath + '/admin/personnel/task/overrride/activation/:updateEmpID/:taskId/false/:empId', {
-        updateEmpID: '@updateEmpID',
+    return $resource(appProps.apiPath + '/admin/personnel/task/override/activation/:empId/:taskId/false', {
         taskId: '@taskId',
         empId: '@empId'
     });

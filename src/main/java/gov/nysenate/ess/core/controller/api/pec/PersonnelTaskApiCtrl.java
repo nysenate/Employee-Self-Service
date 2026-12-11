@@ -210,6 +210,37 @@ public class PersonnelTaskApiCtrl extends BaseRestApiCtrl {
     }
 
     /**
+     * Employee Task Search
+     * --------------------
+     * <p>
+     * Search for employees and tasks. Used by the AngularJS To-Do Reporting page;
+     * the React page uses {@link #getAssignments(WebRequest)} instead.
+     * <p>
+     * Usage:
+     * (GET)    /api/v1/personnel/task/emp/search
+     * <p>
+     * Request params:
+     *
+     * @return {@link ListViewResponse<EmpPATSearchResultView>}
+     * @see #extractEmpPATQuery(WebRequest) for facet parameters
+     * limit - int - default 10 - limit the number of results
+     * offset - int - default 1 - start the result list from this result.
+     */
+    @RequestMapping(value = "/emp/search", method = {GET, HEAD})
+    public ListViewResponse<EmpPATSearchResultView> empTaskSearch(WebRequest request) {
+        checkPermission(SimpleEssPermission.COMPLIANCE_REPORT_GENERATION.getPermission());
+
+        LimitOffset limitOffset = getLimitOffset(request, 10);
+        EmpPTAQuery empPTAQuery = extractEmpPATQuery(request);
+
+        PaginatedList<EmployeeTaskSearchResult> results = empTaskSearchService.searchForEmpTasks(empPTAQuery, limitOffset);
+        List<EmpPATSearchResultView> resultViews = results.getResults().stream()
+                .map(EmpPATSearchResultView::new)
+                .collect(Collectors.toList());
+        return ListViewResponse.of(resultViews, results.getTotal(), limitOffset);
+    }
+
+    /**
      * Employee Assign Task Search
      * --------------------
      * <p>
