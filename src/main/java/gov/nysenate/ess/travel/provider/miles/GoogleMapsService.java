@@ -9,12 +9,12 @@ import com.google.maps.model.TravelMode;
 import com.google.maps.model.Unit;
 import gov.nysenate.ess.travel.request.address.TravelAddress;
 import gov.nysenate.ess.travel.utils.UnitUtils;
-import org.joda.time.DateTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.time.Instant;
 
 @Service
 public class GoogleMapsService implements MapService {
@@ -36,7 +36,7 @@ public class GoogleMapsService implements MapService {
         String[] destinations = new String[] {getGoogleAddressParam(to)};
         DistanceMatrix request = DistanceMatrixApi.getDistanceMatrix(context, origins, destinations)
                 .mode(TravelMode.DRIVING)
-                .departureTime(java.time.Instant.ofEpochMilli(DateTime.now().toInstant().getMillis()))
+                .departureTime(Instant.now())
                 .trafficModel(TrafficModel.OPTIMISTIC)
                 .units(Unit.IMPERIAL)
                 .await();

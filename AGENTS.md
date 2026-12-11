@@ -135,7 +135,7 @@ frontend.travel.framework = angularjs
 Each page controller (`TimePageCtrl`, `SupplyPageCtrl`, `TravelPageCtrl`, `MyInfoPageCtrl`) reads its property through `FrontendFramework.fromProperty`. On `REACT` it returns `forward:/assets/dist/index.html` (the SPA); otherwise it renders the module's JSP. An absent or unrecognized value logs a warning and **defaults to AngularJS**. When changing frontend behavior, check which stack the app is actually configured to serve.
 
 **React SPA** (`src/main/webapp/WEB-INF/app/`, entry `index.js`):
-- React 18, react-router-dom 6, TanStack Query 5, react-hook-form + zod, Tailwind CSS 4 (via PostCSS), Headless UI, `@stomp/stompjs`
+- React 18, react-router-dom 6, TanStack Query 5, react-hook-form, Tailwind CSS 4 (via PostCSS), Headless UI, `@stomp/stompjs`
 - Built by webpack to `assets/dist/`; `app` is an alias for `WEB-INF/app`
 - Tested with vitest + Testing Library (`WEB-INF/app/test`)
 - `npm run dev` serves on :3000 and proxies `/api`, `/assets`, `/logout`, and POST `/login` to `localhost:8080`; set `ESS_IP` to serve on and proxy to another loopback address instead
@@ -160,7 +160,7 @@ Each page controller (`TimePageCtrl`, `SupplyPageCtrl`, `TravelPageCtrl`, `MyInf
 Versions live in the `<properties>` block of `pom.xml`. The ones that change how you write code:
 
 - **Lombok** — configured as an annotation processor, but used sparsely (a handful of `@Builder`s and one `@Getter`). Match the surrounding code rather than introducing Lombok into plain classes.
-- **EhCache** — reached through the `javax.cache` (JSR-107) API, not EhCache's own.
+- **EhCache** — EhCache 3's own API (`org.ehcache.*`), not the `javax.cache` (JSR-107) API.
 - **Guava** — collections, plus the EventBus used for async messaging.
 
 ## Common Development Patterns
