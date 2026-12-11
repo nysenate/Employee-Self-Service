@@ -2,19 +2,27 @@ package gov.nysenate.ess.core.controller.api.pec;
 
 import gov.nysenate.ess.core.client.response.base.ListViewResponse;
 import gov.nysenate.ess.core.client.response.base.SimpleResponse;
+import gov.nysenate.ess.core.client.response.error.ErrorCode;
+import gov.nysenate.ess.core.client.response.error.ViewObjectErrorResponse;
+import gov.nysenate.ess.core.client.view.pec.PersonnelTaskAssignmentIdView;
 import gov.nysenate.ess.core.controller.api.BaseRestApiCtrl;
+import gov.nysenate.ess.core.dao.pec.assignment.PersonnelTaskAssignmentNotFoundEx;
+import gov.nysenate.ess.core.model.auth.EssRole;
 import gov.nysenate.ess.core.service.pec.assignment.CsvTaskAssigner;
 import gov.nysenate.ess.core.service.pec.assignment.PersonnelTaskAssigner;
 import gov.nysenate.ess.core.service.pec.external.PECVideoCSVService;
 import gov.nysenate.ess.core.service.pec.notification.PECNotificationService;
 import gov.nysenate.ess.core.service.pec.view.EmployeeEmailView;
-import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.authz.AuthorizationException;
 import org.apache.shiro.subject.Subject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
@@ -181,134 +189,74 @@ public class PersonnelTaskAdminApiCtrl extends BaseRestApiCtrl {
 
     /**
      * Personnel Task Assignment Completion Override API
-     * ------------------------------------
+     * -------------------------------------------------
      *
-     * Updates the Completion status of a task for an employee
+     * Manually sets the completion status of a task assigned to an employee.
+     * The change is recorded as made by the authenticated user.
      *
      * Usage:
-     * (GET)   /api/v1/admin/personnel/task/overrride/{updateEmpID}/{taskID}/{completed}/{empID}
-     *
-     * Path params:
+     * (POST)   /api/v1/admin/personnel/task/override/completion/{empId}/{taskId}/{completed}
      *
      * @return {@link SimpleResponse}
      */
-    @RequestMapping(value = "/overrride/{updateEmpID}/{taskID}/{completed}/{empID}", method = GET)
-    public SimpleResponse overrideTaskCompletion(@PathVariable int updateEmpID,
-                                                 @PathVariable int taskID,
-                                                 @PathVariable boolean completed,
-                                                 @PathVariable int empID) throws AuthorizationException {
-        Subject subject = SecurityUtils.getSubject();
-
-        boolean isAdmin = subject.hasRole("ADMIN");
-        boolean isPecManager = subject.hasRole("PERSONNEL_COMPLIANCE_MANAGER");
-        if ( isPecManager || isAdmin ) {
-            taskAssigner.updateAssignedTaskCompletion(empID,updateEmpID,completed,taskID);
-            return new SimpleResponse(true,
-                    "Task assignment " + taskID + " was updated for Employee " + empID +
-                            " by employee " + updateEmpID + ". Its completion status is " + completed,
-                    "employee-task-override");
-        }
-        return new SimpleResponse(false,
-                "You do not have permission to execute this api functionality",
+    @RequestMapping(value = "/override/completion/{empId:\\d+}/{taskId:\\d+}/{completed}", method = POST)
+    public SimpleResponse overrideTaskCompletion(@PathVariable int empId,
+                                                 @PathVariable int taskId,
+                                                 @PathVariable boolean completed) {
+        checkCanOverrideAssignments();
+        int updateEmpId = getSubjectEmployeeId();
+        taskAssigner.updateAssignedTaskCompletion(empId, updateEmpId, completed, taskId);
+        return new SimpleResponse(true,
+                "Task assignment " + taskId + " was updated for Employee " + empId +
+                        " by employee " + updateEmpId + ". Its completion status is " + completed,
                 "employee-task-override");
     }
 
     /**
-     * Personnel Task Assignment Completion Override API
+     * Personnel Task Manual Assignment API
      * ------------------------------------
      *
-     * Updates the Completion status of a task for an employee
+     * Assigns a task to an employee who does not have it.
+     * The change is recorded as made by the authenticated user.
      *
      * Usage:
-     * (GET)   /api/v1/admin/personnel/task/overrride/{updateEmpID}/{taskID}/{completed}/{empID}
-     *
-     * Path params:
+     * (POST)   /api/v1/admin/personnel/task/override/assign/{empId}/{taskId}
      *
      * @return {@link SimpleResponse}
      */
-    @RequestMapping(value = "/overrride/{updateEmpID}/{taskID}/{empID}", method = GET)
-    public SimpleResponse overrideTaskCompletion(@PathVariable int updateEmpID,
-                                                 @PathVariable int taskID,
-                                                 @PathVariable int empID) throws AuthorizationException {
-        Subject subject = SecurityUtils.getSubject();
-
-        boolean isAdmin = subject.hasRole("ADMIN");
-        boolean isPecManager = subject.hasRole("PERSONNEL_COMPLIANCE_MANAGER");
-        if ( isPecManager || isAdmin ) {
-            taskAssigner.insertAssignedTask(empID,updateEmpID,taskID);
-            return new SimpleResponse(true,
-                    "Task assignment " + taskID + " was assigned for Employee " + empID +
-                            " by employee " + updateEmpID,
-                    "employee-task-assign");
-        }
-        return new SimpleResponse(false,
-                "You do not have permission to execute this api functionality",
+    @RequestMapping(value = "/override/assign/{empId:\\d+}/{taskId:\\d+}", method = POST)
+    public SimpleResponse assignTask(@PathVariable int empId, @PathVariable int taskId) {
+        checkCanOverrideAssignments();
+        int updateEmpId = getSubjectEmployeeId();
+        taskAssigner.insertAssignedTask(empId, updateEmpId, taskId);
+        return new SimpleResponse(true,
+                "Task assignment " + taskId + " was assigned for Employee " + empId +
+                        " by employee " + updateEmpId,
                 "employee-task-assign");
     }
 
     /**
-     * Personnel Task Assignment activation Override API
-     * ------------------------------------
+     * Personnel Task Assignment Activation Override API
+     * -------------------------------------------------
      *
-     * Updates the activation status of a task for an employee
+     * Manually sets the active status of a task assigned to an employee.
+     * The change is recorded as made by the authenticated user.
      *
      * Usage:
-     * (GET)   /api/v1/admin/personnel/task/overrride/activation/{updateEmpID}/{taskID}/{activeStatus}/{empID}
-     *
-     * Path params:
+     * (POST)   /api/v1/admin/personnel/task/override/activation/{empId}/{taskId}/{active}
      *
      * @return {@link SimpleResponse}
      */
-    @RequestMapping(value = "/overrride/activation/{updateEmpID}/{taskID}/{activeStatus}/{empID}", method = GET)
-    public SimpleResponse overrideTaskActivation(@PathVariable int updateEmpID,
-                                                 @PathVariable int taskID,
-                                                 @PathVariable boolean activeStatus,
-                                                 @PathVariable int empID) throws AuthorizationException {
-        Subject subject = SecurityUtils.getSubject();
-
-        boolean isAdmin = subject.hasRole("ADMIN");
-        boolean isPecManager = subject.hasRole("PERSONNEL_COMPLIANCE_MANAGER");
-        if ( isPecManager || isAdmin ) {
-            taskAssigner.updateAssignedTaskActiveStatus(empID,updateEmpID,activeStatus,taskID);
-            return new SimpleResponse(true,
-                    "Task assignment " + taskID + " was updated for Employee " + empID +
-                            " by employee " + updateEmpID + ". Its active status is " + activeStatus,
-                    "employee-task-override");
-        }
-        return new SimpleResponse(false,
-                "You do not have permission to execute this api functionality",
-                "employee-task-override");
-    }
-
-
-    /**
-     * Update Personnel Task Assignment API
-     * ------------------------------------
-     *
-     * This api call updates the assigned task of a given employee. It can assign or unassign a task
-     *
-     * Usage:
-     * (GET)   /api/v1/admin/personnel/task/overrride/assign/{updateEmpID}/{taskID}/{assigned}/{empID}
-     *
-     * Path params:
-     *
-     * @return {@link SimpleResponse}
-     */
-    @RequestMapping(value = "/overrride/assign/{updateEmpID}/{taskID}/{completed}/{empID}", method = GET)
-    public SimpleResponse overrideTaskAssignment(@PathVariable int updateEmpID,
-                                                 @PathVariable int taskID,
-                                                 @PathVariable boolean completed,
-                                                 @PathVariable int empID) throws AuthorizationException {
-        Subject subject = SecurityUtils.getSubject();
-        if (subject.hasRole("ADMIN") || subject.hasRole("PERSONNEL_COMPLIANCE_MANAGER") ) {
-            taskAssigner.updateAssignedTaskAssignment(empID, updateEmpID, completed, taskID);
-            return new SimpleResponse(true,
-                    "Task assignment " + taskID + " was updated for Employee " + empID +
-                            " by employee " + updateEmpID + ". Its assignment status is " + completed,
-                    "employee-task-override");
-        }
-        return new SimpleResponse(false,
-                "You do not have permission to execute this api functionality",
+    @RequestMapping(value = "/override/activation/{empId:\\d+}/{taskId:\\d+}/{active}", method = POST)
+    public SimpleResponse overrideTaskActivation(@PathVariable int empId,
+                                                 @PathVariable int taskId,
+                                                 @PathVariable boolean active) {
+        checkCanOverrideAssignments();
+        int updateEmpId = getSubjectEmployeeId();
+        taskAssigner.updateAssignedTaskActiveStatus(empId, updateEmpId, active, taskId);
+        return new SimpleResponse(true,
+                "Task assignment " + taskId + " was updated for Employee " + empId +
+                        " by employee " + updateEmpId + ". Its active status is " + active,
                 "employee-task-override");
     }
 
@@ -321,28 +269,43 @@ public class PersonnelTaskAdminApiCtrl extends BaseRestApiCtrl {
      * Usage:
      * (POST)   /api/v1/admin/personnel/task/override/csv/assign/{sts}
      *
-     * Path params:
-     *
      * @return {@link SimpleResponse}
      */
     @RequestMapping(value = "/override/csv/assign/{sts}", method = POST)
-    public SimpleResponse overrideTaskAssignmentFromCSV(@PathVariable boolean sts) throws AuthorizationException, IOException {
-        Subject subject = SecurityUtils.getSubject();
-        if (subject.hasRole("ADMIN") || subject.hasRole("PERSONNEL_COMPLIANCE_MANAGER") ) {
-
-            if (sts) {
-                csvTaskAssigner.processCSVForSTSManualAssignments();
-            }
-            else {
-                csvTaskAssigner.processCSVForPersonnelManualAssignments();
-            }
-
-            return new SimpleResponse(true,
-                    "The batch assignment csv was processed successfully",
-                    "employee-task-override");
+    public SimpleResponse overrideTaskAssignmentFromCSV(@PathVariable boolean sts) throws IOException {
+        checkCanOverrideAssignments();
+        if (sts) {
+            csvTaskAssigner.processCSVForSTSManualAssignments();
         }
-        return new SimpleResponse(false,
-                "You do not have permission to execute this api functionality",
+        else {
+            csvTaskAssigner.processCSVForPersonnelManualAssignments();
+        }
+        return new SimpleResponse(true,
+                "The batch assignment csv was processed successfully",
                 "employee-task-override");
+    }
+
+    @ExceptionHandler(PersonnelTaskAssignmentNotFoundEx.class)
+    @ResponseStatus(value = HttpStatus.NOT_FOUND)
+    @ResponseBody
+    protected ViewObjectErrorResponse handleAssignmentNotFoundEx(PersonnelTaskAssignmentNotFoundEx ex) {
+        return new ViewObjectErrorResponse(
+                ErrorCode.PERSONNEL_ASSIGNED_TASK_NOT_FOUND,
+                new PersonnelTaskAssignmentIdView(ex.getEmpId(), ex.getTaskId())
+        );
+    }
+
+    /**
+     * Manual assignment overrides are limited to admins and personnel compliance managers.
+     * Employees hold PERSONNEL_TASK:POST for themselves, so that permission must not be used here.
+     *
+     * @throws AuthorizationException if the subject holds neither role.
+     */
+    private void checkCanOverrideAssignments() {
+        Subject subject = getSubject();
+        if (!subject.hasRole(EssRole.ADMIN.name())
+                && !subject.hasRole(EssRole.PERSONNEL_COMPLIANCE_MANAGER.name())) {
+            throw new AuthorizationException("Only admins and personnel compliance managers can override task assignments.");
+        }
     }
 }

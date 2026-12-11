@@ -4,11 +4,13 @@ import { useNotifySuccess } from "app/components/NotificationProvider";
 import React, { useState } from "react";
 import { MinusIcon } from "@heroicons/react/16/solid";
 import { useTasks } from "../to-do-reporting/useTasks";
-import { useManuallyAssignTask } from "../useTaskAssignment";
+import {
+  overrideErrorMessage,
+  useManuallyAssignTask,
+} from "../useTaskAssignment";
 import Modal from "../../../../../components/Modal";
 import { isoToMediumDate } from "../../../../../utils/dateUtils";
 import Button from "app/components/Button";
-import useRequireAuthedUser from "app/hooks/useRequireAuthedUser";
 
 export default function PotentialAssignmentsTable({
   potentialAssignments,
@@ -200,14 +202,12 @@ function UnassignedDetails({ emp, assignment, tasksMap }) {
 }
 
 function AssignTaskModal({ isOpen, setIsOpen, emp, task }) {
-  const { data: user } = useRequireAuthedUser();
   const notifySuccess = useNotifySuccess();
   const manuallyAssignApi = useManuallyAssignTask();
 
   const onProceed = () => {
     manuallyAssignApi
       .mutateAsync({
-        updatedByEmpId: user.employeeId,
         taskId: task.taskId,
         assignedEmpId: emp.employeeId,
       })
@@ -229,7 +229,7 @@ function AssignTaskModal({ isOpen, setIsOpen, emp, task }) {
         )}
         {manuallyAssignApi.isError && (
           <ErrorAlert title="Unable to update assignment">
-            Please try again.
+            {overrideErrorMessage(manuallyAssignApi.error)}
           </ErrorAlert>
         )}
         <div className="text-center">

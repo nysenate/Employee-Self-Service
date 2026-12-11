@@ -126,11 +126,6 @@ public class EssPersonnelTaskAssigner implements PersonnelTaskAssigner {
     }
 
     @Override
-    public void updateAssignedTaskAssignment(int empID, int updateEmpID, boolean assigned, int taskID) {
-        personnelTaskDao.updatePersonnelAssignedTaskAssignment(empID, updateEmpID, assigned, taskID);
-    }
-
-    @Override
     public void generateDueDatesForExistingTaskAssignments(boolean overrideExistingDueDates) {
         logger.info("Beginning Date Assignment Processing");
         List<PersonnelTask> personnelTasks = personnelTaskDao.getAllTasks();

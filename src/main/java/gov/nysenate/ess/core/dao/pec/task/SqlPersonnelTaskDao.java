@@ -1,6 +1,7 @@
 package gov.nysenate.ess.core.dao.pec.task;
 
 import gov.nysenate.ess.core.dao.base.SqlBaseDao;
+import gov.nysenate.ess.core.dao.pec.assignment.PersonnelTaskAssignmentNotFoundEx;
 import gov.nysenate.ess.core.model.pec.PersonnelTask;
 import gov.nysenate.ess.core.model.pec.PersonnelTaskAssignmentGroup;
 import gov.nysenate.ess.core.model.pec.PersonnelTaskType;
@@ -54,7 +55,9 @@ public class SqlPersonnelTaskDao extends SqlBaseDao implements PersonnelTaskDao 
         updateParams.addValue("taskId",taskID);
         updateParams.addValue("manualOverride",true);
 
-        int value = localNamedJdbc.update(UPDATE_TASK_COMPLETION.getSql(schemaMap()), updateParams );
+        if (localNamedJdbc.update(UPDATE_TASK_COMPLETION.getSql(schemaMap()), updateParams) == 0) {
+            throw new PersonnelTaskAssignmentNotFoundEx(empID, taskID);
+        }
     }
 
     @Override
@@ -66,12 +69,9 @@ public class SqlPersonnelTaskDao extends SqlBaseDao implements PersonnelTaskDao 
         updateParams.addValue("taskId",taskID);
         updateParams.addValue("manualOverride",true);
 
-        int value = localNamedJdbc.update(UPDATE_TASK_ACTIVE_STATUS.getSql(schemaMap()), updateParams );
-    }
-
-    @Override
-    public void updatePersonnelAssignedTaskAssignment(int empID, int updateEmpID, boolean assigned, int taskID) {
-        localJdbc.update(UPDATE_TASK_ASSIGNMENT.getSql(schemaMap()), assigned,updateEmpID,true,empID,taskID );
+        if (localNamedJdbc.update(UPDATE_TASK_ACTIVE_STATUS.getSql(schemaMap()), updateParams) == 0) {
+            throw new PersonnelTaskAssignmentNotFoundEx(empID, taskID);
+        }
     }
 
     @Override

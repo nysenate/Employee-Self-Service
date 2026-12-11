@@ -94,7 +94,8 @@ export function useManuallyOverrideCompletionStatus() {
   return useMutation({
     mutationFn: (data) =>
       fetchApiJson(
-        `/admin/personnel/task/overrride/${data.updatedByEmpId}/${data.taskId}/${data.isCompleted}/${data.assignedEmpId}`,
+        `/admin/personnel/task/override/completion/${data.assignedEmpId}/${data.taskId}/${data.isCompleted}`,
+        { method: "POST" },
       ),
     onSuccess: (data) => {
       return queryClient.invalidateQueries({
@@ -109,7 +110,8 @@ export function useManuallyDeactivateTaskAssignment() {
   return useMutation({
     mutationFn: (data) =>
       fetchApiJson(
-        `/admin/personnel/task/overrride/activation/${data.updatedByEmpId}/${data.taskId}/${data.isActive}/${data.assignedEmpId}`,
+        `/admin/personnel/task/override/activation/${data.assignedEmpId}/${data.taskId}/${data.isActive}`,
+        { method: "POST" },
       ),
     onSuccess: (data) => {
       return queryClient.invalidateQueries({
@@ -124,7 +126,8 @@ export function useManuallyAssignTask() {
   return useMutation({
     mutationFn: (data) =>
       fetchApiJson(
-        `/admin/personnel/task/overrride/${data.updatedByEmpId}/${data.taskId}/${data.assignedEmpId}`,
+        `/admin/personnel/task/override/assign/${data.assignedEmpId}/${data.taskId}`,
+        { method: "POST" },
       ),
     onSuccess: (data) => {
       return queryClient.invalidateQueries({
@@ -167,4 +170,19 @@ export function searchTaskAssignmentsQueryParams(state) {
     respCtrHead: state.respCtrHead.map((r) => r.code),
   };
   return buildQueryString(searchParams);
+}
+
+/**
+ * Explains why a manual assignment override failed, for display in its dialog.
+ */
+export function overrideErrorMessage(error) {
+  switch (error?.response?.status) {
+    case 401:
+    case 403:
+      return "You do not have permission to change task assignments.";
+    case 404:
+      return "This assignment no longer exists. Refresh the page to see its current status.";
+    default:
+      return "Please try again.";
+  }
 }

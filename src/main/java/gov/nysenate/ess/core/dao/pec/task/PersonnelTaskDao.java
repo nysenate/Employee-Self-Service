@@ -30,18 +30,15 @@ public interface PersonnelTaskDao extends BaseDao {
 
     /**
      * Update a personnel assigned task completion status
+     * @throws gov.nysenate.ess.core.dao.pec.assignment.PersonnelTaskAssignmentNotFoundEx if the assignment does not exist
      */
     void updatePersonnelAssignedTaskCompletion(int empID, int updateEmpID, boolean completed, int taskID);
 
     /**
      * Update a personnel assigned task active status
+     * @throws gov.nysenate.ess.core.dao.pec.assignment.PersonnelTaskAssignmentNotFoundEx if the assignment does not exist
      */
     void updatePersonnelAssignedActiveStatus(int empID, int updateEmpID, boolean activeStatus, int taskID);
-
-    /**
-     * Update a personnel assigned task
-     */
-    void updatePersonnelAssignedTaskAssignment(int empID, int updateEmpID, boolean assigned, int taskID);
 
     /**
      * Get a hash map of everfi content ID's to personnel task ids
