@@ -1,12 +1,12 @@
 package gov.nysenate.ess.time.service.accrual;
 
-import com.google.common.collect.Range;
 import gov.nysenate.ess.core.BaseTest;
 import gov.nysenate.ess.core.annotation.IntegrationTest;
 import gov.nysenate.ess.core.model.period.PayPeriod;
 import gov.nysenate.ess.core.service.period.PayPeriodService;
 import gov.nysenate.ess.core.util.DateUtils;
 import gov.nysenate.ess.core.util.SortOrder;
+import gov.nysenate.ess.time.model.accrual.AccrualException;
 import gov.nysenate.ess.time.model.accrual.AccrualsAvailable;
 import gov.nysenate.ess.time.model.accrual.EmpAccrualState;
 import gov.nysenate.ess.time.model.accrual.PeriodAccSummary;
@@ -24,12 +24,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -61,12 +58,16 @@ import static org.junit.Assert.fail;
  * dump reproducible while still exercising the per-period path through
  * {@code getRelevantAccruals -> getExpectedHours -> getAllowanceUsage}.
  *
+ * <p><b>Why the cases are in recent years.</b> The suite runs against both SFMS dev and production,
+ * and SFMS dev keeps electronic timesheets only for recent years. Where a database has no timesheets,
+ * allowance usage falls back to attendance records, which count differently: a record that is not
+ * entirely inside the employee's temporary service counts for nothing, while timesheet entries count
+ * day by day. Every
+ * case must fall in a year for which both databases hold timesheets, or the two disagree.
+ *
  * <p><b>What this does not cover.</b> Because the cases are closed years, they exercise the stored
  * record path far more than the gap computation in {@code getGapAccruals}, which mostly runs for
  * open periods. Changes aimed specifically at gap computation need their own verification.
- *
- * <p>Employee ids are the ones already relied on by the existing tests in this package, so they are
- * known to be present in the SFMS data this suite runs against.
  */
 @Category(IntegrationTest.class)
 public class AccrualCharacterizationIT extends BaseTest {
@@ -77,11 +78,11 @@ public class AccrualCharacterizationIT extends BaseTest {
 
     /** Employee / year pairs, all in closed years. See the class javadoc on why nothing is current. */
     private static final int[][] CASES = {
-            {11423, 2017},
-            {12195, 2017},
-            {10976, 2015},
-            {11303, 2015},
-            {12250, 2017},
+            {11195, 2025},  // Annual salaried, uses every leave type
+            {7107, 2025},   // Annual salaried, heavy vacation use
+            {13612, 2025},  // Temporary all year
+            {14737, 2025},  // Temporary, appointed partway through a pay period
+            {14645, 2025},  // Temporary, then annual salaried from mid-year
     };
 
     @Autowired private AccrualComputeService accrualComputeService;
@@ -126,10 +127,19 @@ public class AccrualCharacterizationIT extends BaseTest {
             // The last period of the year: enough history behind it to exercise the running totals.
             List<PayPeriod> periods = payPeriodService.getPayPeriods(
                     AF, DateUtils.yearDateRange(year), SortOrder.ASC);
-            PayPeriod period = periods.get(periods.size() - 1);
+            PayPeriod period = periods.getLast();
 
             dump.section("empId=" + empId + " period=" + period.getStartDate() + ".." + period.getEndDate());
-            AccrualsAvailable available = accrualComputeService.getAccrualsAvailable(empId, period);
+            AccrualsAvailable available;
+            try {
+                available = accrualComputeService.getAccrualsAvailable(empId, period);
+            }
+            catch (AccrualException ex) {
+                // Accrual periods cover only annual salaried service, so an employee who was
+                // temporary for the whole year has none, and the refusal is the behavior to keep.
+                dump.field("accrualException", ex.getErrorType());
+                continue;
+            }
 
             dump.field("personalAvailable", available.getPersonalAvailable());
             dump.field("vacationAvailable", available.getVacationAvailable());
@@ -292,8 +302,7 @@ public class AccrualCharacterizationIT extends BaseTest {
             if (value == null) {
                 return "null";
             }
-            if (value instanceof BigDecimal) {
-                BigDecimal decimal = (BigDecimal) value;
+            if (value instanceof BigDecimal decimal) {
                 // Strip scale so a representation change alone cannot fail the comparison, and
                 // normalize negative zero, which stripTrailingZeros leaves as "0E-1" style output.
                 BigDecimal stripped = decimal.stripTrailingZeros();
@@ -373,7 +382,7 @@ public class AccrualCharacterizationIT extends BaseTest {
 
     private static String read(Path path) {
         try {
-            return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+            return Files.readString(path);
         }
         catch (IOException ex) {
             throw new UncheckedIOException("Could not read fixture " + path, ex);
@@ -383,7 +392,7 @@ public class AccrualCharacterizationIT extends BaseTest {
     private static void write(Path path, String content) {
         try {
             Files.createDirectories(path.getParent());
-            Files.write(path, content.getBytes(StandardCharsets.UTF_8));
+            Files.writeString(path, content);
         }
         catch (IOException ex) {
             throw new UncheckedIOException("Could not write fixture " + path, ex);
