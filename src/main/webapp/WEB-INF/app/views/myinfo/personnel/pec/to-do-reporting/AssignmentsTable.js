@@ -15,8 +15,8 @@ import Modal from "app/components/Modal";
 import {
   useManuallyDeactivateTaskAssignment,
   useManuallyOverrideCompletionStatus,
+  overrideErrorMessage,
 } from "app/views/myinfo/personnel/pec/useTaskAssignment";
-import useRequireAuthedUser from "app/hooks/useRequireAuthedUser";
 
 export default function AssignmentsTable({ taskAssignments }) {
   // Assignment details will be displayed for the row of this employee. Only display one row details at a time.
@@ -295,14 +295,12 @@ function IncompleteAssignmentDetails({ emp, assignment }) {
 }
 
 function CompleteManuallyModal({ isOpen, emp, setIsOpen, assignment }) {
-  const { data: user } = useRequireAuthedUser();
   const notifySuccess = useNotifySuccess();
   const manuallyOverrideApi = useManuallyOverrideCompletionStatus();
 
   const onProceed = () => {
     manuallyOverrideApi
       .mutateAsync({
-        updatedByEmpId: user.employeeId,
         taskId: assignment.task.taskId,
         isCompleted: true,
         assignedEmpId: assignment.empId,
@@ -325,7 +323,7 @@ function CompleteManuallyModal({ isOpen, emp, setIsOpen, assignment }) {
         )}
         {manuallyOverrideApi.isError && (
           <ErrorAlert title="Unable to update assignment">
-            Please try again.
+            {overrideErrorMessage(manuallyOverrideApi.error)}
           </ErrorAlert>
         )}
         <div className="space-y-3">
@@ -370,14 +368,12 @@ function CompleteManuallyModal({ isOpen, emp, setIsOpen, assignment }) {
 }
 
 function ManuallyDeactivateModal({ isOpen, setIsOpen, emp, assignment }) {
-  const { data: user } = useRequireAuthedUser();
   const notifySuccess = useNotifySuccess();
   const deactivateTaskAssignmentApi = useManuallyDeactivateTaskAssignment();
 
   const onProceed = () => {
     deactivateTaskAssignmentApi
       .mutateAsync({
-        updatedByEmpId: user.employeeId,
         taskId: assignment.task.taskId,
         isActive: false,
         assignedEmpId: assignment.empId,
@@ -400,7 +396,7 @@ function ManuallyDeactivateModal({ isOpen, setIsOpen, emp, assignment }) {
         )}
         {deactivateTaskAssignmentApi.isError && (
           <ErrorAlert title="Unable to update assignment">
-            Please try again.
+            {overrideErrorMessage(deactivateTaskAssignmentApi.error)}
           </ErrorAlert>
         )}
         <div className="space-y-3">

@@ -371,17 +371,20 @@
 
             var params = {
                 empId: selectedEmpId,
-                taskId: selectedTaskId,
-                updateEmpID: appProps.user.employeeId
+                taskId: selectedTaskId
             };
 
-            if (!assignStatus) {
-                InsertPersonnelTaskAssignmentApi.get(params).$promise.catch($scope.handleErrorResponse);
-            }
-
-
             resetTaskAssignmentVars();
-            init();
+            if (assignStatus) {
+                init();
+                return;
+            }
+            // Reload only after the save finishes, so the list shows the new assignment.
+            InsertPersonnelTaskAssignmentApi.save(params).$promise
+                .then(function () {
+                    init();
+                })
+                .catch($scope.handleErrorResponse);
         }
 
         function rejectTaskAssignment() {
