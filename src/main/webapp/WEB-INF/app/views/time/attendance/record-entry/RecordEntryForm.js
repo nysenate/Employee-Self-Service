@@ -70,6 +70,8 @@ export default function RecordEntryForm({ record, records, empId, onSaved }) {
   const [postSave, setPostSave] = useState(null);
   const [saveError, setSaveError] = useState(null);
   const [isExternallyModified, setIsExternallyModified] = useState(false);
+  // Set while the saved record is reloaded, which keeps the post-save modals open until then.
+  const [isReloading, setIsReloading] = useState(false);
 
   const focus = useEntryFocus();
   const { data: config } = useConfig();
@@ -225,6 +227,19 @@ export default function RecordEntryForm({ record, records, empId, onSaved }) {
         },
       },
     );
+  };
+
+  /*
+   * Once reloaded, the page remounts this form from the reloaded record, which also closes the
+   * modals. The flag is only cleared here in case the form is still mounted after the reload.
+   */
+  const reloadRecord = async () => {
+    setIsReloading(true);
+    try {
+      await onSaved();
+    } finally {
+      setIsReloading(false);
+    }
   };
 
   const isValid = !validation.hasEntryErrors;
@@ -410,18 +425,14 @@ export default function RecordEntryForm({ record, records, empId, onSaved }) {
       <PostSaveModal
         isOpen={!!postSave}
         submit={postSave?.submit}
-        onContinue={() => {
-          setPostSave(null);
-          onSaved();
-        }}
+        isReloading={isReloading}
+        onContinue={reloadRecord}
       />
       <RecordModifiedModal
         isOpen={isExternallyModified}
         helplineNumber={config?.helplinePhoneNumber}
-        onRefresh={() => {
-          setIsExternallyModified(false);
-          onSaved();
-        }}
+        isReloading={isReloading}
+        onRefresh={reloadRecord}
       />
     </div>
   );

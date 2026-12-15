@@ -191,7 +191,7 @@ export function SavingModal({ isOpen, submit }) {
 }
 
 /** Confirms the save, and offers the employee somewhere to go next. */
-export function PostSaveModal({ isOpen, submit, onContinue }) {
+export function PostSaveModal({ isOpen, submit, isReloading, onContinue }) {
   return (
     <Modal isOpen={isOpen} ariaLabel="Time record saved">
       <Modal.Title>
@@ -208,7 +208,7 @@ export function PostSaveModal({ isOpen, submit, onContinue }) {
         <Link to="/logout">
           <Button variant="destructive">Log out of ESS</Button>
         </Link>
-        <Button variant="theme" onPress={onContinue}>
+        <Button variant="theme" isPending={isReloading} onPress={onContinue}>
           Go back to ESS
         </Button>
       </Modal.Buttons>
@@ -220,7 +220,12 @@ export function PostSaveModal({ isOpen, submit, onContinue }) {
  * Shown when a save is rejected because the record changed elsewhere, i.e. a supervisor or
  * personnel acted on it while it was open for entry.
  */
-export function RecordModifiedModal({ isOpen, onRefresh, helplineNumber }) {
+export function RecordModifiedModal({
+  isOpen,
+  isReloading,
+  onRefresh,
+  helplineNumber,
+}) {
   return (
     <Modal isOpen={isOpen} ariaLabel="External modification detected">
       <Modal.Title>
@@ -238,7 +243,7 @@ export function RecordModifiedModal({ isOpen, onRefresh, helplineNumber }) {
         </p>
       </Modal.Body>
       <Modal.Buttons>
-        <Button variant="theme" onPress={onRefresh}>
+        <Button variant="theme" isPending={isReloading} onPress={onRefresh}>
           Refresh Records
         </Button>
       </Modal.Buttons>
