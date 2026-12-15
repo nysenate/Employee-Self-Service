@@ -28,7 +28,9 @@ export default function LoginForm({ setState }) {
         window.location.assign(authResponse.redirectUrl || POST_LOGIN_PATH);
       })
       .catch((e) =>
-        setError("validationError", { type: "custom", message: e.message }),
+        // A root error is cleared by the next submit. An error under any other name that is
+        // not a registered field persists, and would block every later submit as invalid.
+        setError("root.server", { type: "custom", message: e.message }),
       )
       .finally(() => setIsLoading(false));
   };
@@ -103,8 +105,8 @@ function errorMessage(errors) {
   if (errors.password) {
     return errors.password.message;
   }
-  if (errors.validationError) {
-    return errors.validationError.message;
+  if (errors.root?.server) {
+    return errors.root.server.message;
   }
   return "";
 }
