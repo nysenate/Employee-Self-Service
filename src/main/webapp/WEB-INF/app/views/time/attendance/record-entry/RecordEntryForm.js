@@ -333,7 +333,10 @@ export default function RecordEntryForm({ record, records, empId, onSaved }) {
             <hr className="mt-3 border-gray-200" />
             <EntryErrors
               show={validation.hasTeErrors}
-              messages={getTeErrorMessages(validation)}
+              messages={getTeErrorMessages(
+                validation,
+                recordFocused ? null : focus.activeEntryIndex,
+              )}
             />
             <TempEntryTable
               entries={entries.filter((entry) => entry.payType === "TE")}
@@ -503,11 +506,35 @@ function getRaSaErrorMessages(validation) {
   return messages;
 }
 
-function getTeErrorMessages(validation) {
+/**
+ * A temporary entry's hours and its comment are entered one after the other, so the one
+ * missing is not yet an error while the employee is still in that entry's row. The missing
+ * field is outlined straight away, but the banner waits until they leave the row or try to
+ * save.
+ * @param editingEntryIndex The entry being edited, or null to report every entry.
+ */
+function getTeErrorMessages(validation, editingEntryIndex) {
+  const reportedIncompleteFlags = new Set(
+    [...validation.incompleteTeEntries]
+      .filter(([index]) => index !== editingEntryIndex)
+      .map(([, flag]) => flag),
+  );
+
   return Object.entries(TE_ERROR_MESSAGES)
     .filter(([flag]) => validation.te[flag])
+    .filter(
+      ([flag]) =>
+        !TE_INCOMPLETE_ENTRY_FLAGS.has(flag) ||
+        reportedIncompleteFlags.has(flag),
+    )
     .map(([, message]) => message);
 }
+
+/** The te error flags raised when an entry's hours and comment do not go together. */
+const TE_INCOMPLETE_ENTRY_FLAGS = new Set([
+  "noComment",
+  "noWorkHoursForComment",
+]);
 
 /** The entries and record totals a version of the draft works out to. */
 function tallyDraft(draft) {

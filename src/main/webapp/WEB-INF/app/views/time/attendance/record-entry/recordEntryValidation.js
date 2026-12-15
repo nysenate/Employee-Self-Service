@@ -67,18 +67,27 @@ function getEmptyErrors() {
  * @param context.hasPrevUnsubmittedRecord Whether an earlier annual record is unsubmitted.
  *
  * @returns An object holding the error flags, the misc leave overages to describe, the set of
- *          invalid "<entryIndex>:<field>" keys, and convenience booleans.
+ *          invalid "<entryIndex>:<field>" keys, the temporary entries whose hours and comment
+ *          do not go together (a Map of entry index to the te error flag), and convenience
+ *          booleans.
  */
 export function validateRecord(record, context) {
   const errors = getEmptyErrors();
   const miscLeaveUsageErrors = [];
   const invalidFields = new Set();
+  const incompleteTeEntries = new Map();
 
   errors.record.prevUnsubmittedRecord = Boolean(
     context.hasPrevUnsubmittedRecord,
   );
 
-  const state = { errors, miscLeaveUsageErrors, invalidFields, ...context };
+  const state = {
+    errors,
+    miscLeaveUsageErrors,
+    invalidFields,
+    incompleteTeEntries,
+    ...context,
+  };
   const entries = record.timeEntries || [];
 
   entries.forEach((entry, index) => {
@@ -93,6 +102,7 @@ export function validateRecord(record, context) {
     ...errors,
     miscLeaveUsageErrors,
     invalidFields,
+    incompleteTeEntries,
     hasRaSaErrors: hasAnyError(errors.raSa),
     hasTeErrors: hasAnyError(errors.te),
     hasEntryErrors: hasAnyError(errors.raSa) || hasAnyError(errors.te),
@@ -418,7 +428,7 @@ function validateTempEntry(entry, index, state) {
   if (!validateTempWorkHours(entry, state)) {
     markInvalid(state, index, "workHours");
   }
-  if (!validateTempComment(entry, state)) {
+  if (!validateTempComment(entry, index, state)) {
     markInvalid(state, index, "empComment");
   }
 }
@@ -444,17 +454,19 @@ function validateTempWorkHours(entry, state) {
   return isValid;
 }
 
-function validateTempComment(entry, state) {
+function validateTempComment(entry, index, state) {
   const hours = entry.workHours;
   const comment = entry.empComment;
 
   if (hours > 0 && !comment) {
     state.errors.te.noComment = true;
+    state.incompleteTeEntries.set(index, "noComment");
     return false;
   }
   // Zero hours may be commented on, but a comment with no hours at all may not.
   if ((hours === null || hours === undefined) && comment) {
     state.errors.te.noWorkHoursForComment = true;
+    state.incompleteTeEntries.set(index, "noWorkHoursForComment");
     return false;
   }
   return true;
