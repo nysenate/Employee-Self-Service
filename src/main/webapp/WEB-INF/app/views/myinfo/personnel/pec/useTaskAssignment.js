@@ -28,12 +28,17 @@ export function useTaskAssignments(empId, detail = true, activeOnly = true) {
   });
 }
 
+/** The data is null when the task is not assigned to the employee (a 404). */
 export function useTaskAssignment(empId, taskId) {
   return useQuery({
     queryKey: taskAssignmentKeys.detail(empId, taskId),
     queryFn: () => {
       return fetchApiJson(`/personnel/task/assignment/${empId}/${taskId}`).then(
         (body) => body.task,
+        (error) => {
+          if (error.response?.status === 404) return null;
+          throw error;
+        },
       );
     },
     enabled: !!empId && Number.isFinite(taskId),
