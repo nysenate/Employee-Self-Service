@@ -202,7 +202,74 @@ it("waits for PDF rendering before acknowledgement", async () => {
   await waitFor(() =>
     expect(screen.queryByText("Loading document…")).not.toBeInTheDocument(),
   );
+  expect(screen.getByRole("button", { name: "Acknowledge" })).toBeDisabled();
+  fireEvent.scroll(document);
   expect(screen.getByRole("button", { name: "Acknowledge" })).toBeEnabled();
+});
+
+/** Scrolls the 3000px page that renderDocument sets up in jsdom's 768px window. */
+function scrollPageTo(scrollY) {
+  vi.stubGlobal("scrollY", scrollY);
+  fireEvent.scroll(document);
+}
+
+async function renderDocument(element) {
+  vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(3000);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({});
+  pdf.getDocument.mockReturnValue({
+    promise: Promise.resolve({
+      numPages: 1,
+      getPage: async () => ({
+        getViewport: () => ({ width: 500, height: 700 }),
+        render: () => ({ promise: Promise.resolve(), cancel: vi.fn() }),
+      }),
+    }),
+    destroy: vi.fn(),
+  });
+  const view = setup(<MemoryRouter>{element}</MemoryRouter>);
+  await waitFor(() =>
+    expect(screen.queryByText("Loading document…")).not.toBeInTheDocument(),
+  );
+  return view;
+}
+
+it("keeps acknowledgement enabled once the end of the document is reached", async () => {
+  await renderDocument(
+    <DocumentAcknowledgeAssignment
+      assignment={{ taskId: 3, task: { title: "Policy", path: "/policy.pdf" } }}
+    />,
+  );
+  const acknowledge = screen.getByRole("button", { name: "Acknowledge" });
+  scrollPageTo(0);
+  expect(acknowledge).toBeDisabled();
+  scrollPageTo(3000 - 768);
+  expect(acknowledge).toBeEnabled();
+  scrollPageTo(0);
+  expect(acknowledge).toBeEnabled();
+});
+
+it("disables acknowledgement again for another document", async () => {
+  const { rerender } = await renderDocument(
+    <DocumentAcknowledgeAssignment
+      assignment={{ taskId: 3, task: { title: "Policy", path: "/policy.pdf" } }}
+    />,
+  );
+  scrollPageTo(3000 - 768);
+  scrollPageTo(0);
+  rerender(
+    <MemoryRouter>
+      <DocumentAcknowledgeAssignment
+        assignment={{ taskId: 4, task: { title: "Other", path: "/other.pdf" } }}
+      />
+    </MemoryRouter>,
+  );
+  await waitFor(() =>
+    expect(screen.queryByText("Loading document…")).not.toBeInTheDocument(),
+  );
+  const acknowledge = screen.getByRole("button", { name: "Acknowledge" });
+  expect(acknowledge).toBeDisabled();
+  scrollPageTo(3000 - 768);
+  expect(acknowledge).toBeEnabled();
 });
 
 it("shows document loading errors and keeps acknowledgement disabled", async () => {
