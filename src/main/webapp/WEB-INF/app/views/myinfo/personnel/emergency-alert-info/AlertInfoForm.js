@@ -10,6 +10,7 @@ import { useMutateEmployeeAlertInfo } from "app/views/myinfo/personnel/emergency
 export default function AlertInfoForm({ alertInfo }) {
   const notifySuccess = useNotifySuccess();
   const mutateAlertInfo = useMutateEmployeeAlertInfo();
+  const refusedEmail = refusedEmailAddress(mutateAlertInfo.error);
   const useFormDefaultProps = {
     mode: "onBlur",
     defaultValues: {
@@ -98,19 +99,41 @@ export default function AlertInfoForm({ alertInfo }) {
             >
               Save
             </Button>
-            {mutateAlertInfo.isError && (
+          </div>
+          {mutateAlertInfo.isError &&
+            (refusedEmail ? (
+              <ErrorAlert title="Invalid email address" className="col-span-4">
+                The email address{" "}
+                <span className="break-all">{refusedEmail}</span> is not valid.
+                Correct it and save again.
+              </ErrorAlert>
+            ) : (
               <ErrorAlert
                 title="Unable to save emergency contact information"
-                className="mt-3"
+                className="col-span-4"
               >
                 Please try again. Your changes have been preserved.
               </ErrorAlert>
-            )}
-          </div>
+            ))}
         </div>
       </form>
     </fieldset>
   );
+}
+
+/**
+ * @param error The error of a failed alert info save.
+ * @returns {string|null} The email address the server refused as invalid, or null for any other failure.
+ */
+function refusedEmailAddress(error) {
+  const { errorCode, errorData } = error?.data ?? {};
+  if (
+    errorCode === "INVALID_ALERT_INFO" &&
+    errorData?.alertErrorCode === "INVALID_EMAIL"
+  ) {
+    return errorData.alertErrorData || null;
+  }
+  return null;
 }
 
 /**
