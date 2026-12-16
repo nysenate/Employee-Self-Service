@@ -15,16 +15,21 @@ const taskAssignmentKeys = {
   potential: (params) => [...taskAssignmentKeys.all, "potential", params],
 };
 
-export function useTaskAssignments(empId, detail = true, activeOnly = true) {
+/**
+ * @param throwOnError Whether a failure with no list loaded replaces the page with an error.
+ *                     Pass false outside the page's error boundary, as the menu badge does.
+ */
+export function useTaskAssignments(empId, { throwOnError = true } = {}) {
   return useQuery({
     queryKey: taskAssignmentKeys.list(empId),
     queryFn: () => {
       return fetchApiJson(
-        `/personnel/task/assignment/${empId}?detail=${detail}&activeOnly=${activeOnly}`,
+        `/personnel/task/assignment/${empId}?detail=true&activeOnly=true`,
       ).then((body) => body.assignments);
     },
     enabled: !!empId,
-    throwOnError: (_error, query) => query.state.data === undefined,
+    throwOnError: (_error, query) =>
+      throwOnError && query.state.data === undefined,
   });
 }
 

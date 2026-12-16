@@ -98,7 +98,7 @@ function MyInfoLayout() {
             <span className="mr-auto">To-Do List</span>
             <AsyncBadge
               useData={useTaskAssignments}
-              queryArgs={[user?.employeeId]}
+              queryArgs={[user?.employeeId, { throwOnError: false }]}
               selectCount={countIncompleteAssignments}
               hideWhenZero
               title="Personnel tasks needing attention"
