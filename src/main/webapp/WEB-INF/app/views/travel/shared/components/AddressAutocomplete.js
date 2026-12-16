@@ -12,7 +12,7 @@ export function placeToTravelAddress(place) {
   const streetNumber = component(parts, "street_number");
   const route = component(parts, "route");
   const zip5 = component(parts, "postal_code");
-  return {
+  const address = {
     placeId: place.place_id ?? "",
     name: place.name ?? "",
     addr1: [streetNumber, route].filter(Boolean).join(" "),
@@ -27,8 +27,20 @@ export function placeToTravelAddress(place) {
       "",
     ),
     country: component(parts, "country") ?? "",
-    formattedAddressWithCounty: place.formatted_address ?? "",
   };
+  return {
+    ...address,
+    formattedAddressWithCounty: travelAddressLabel(address),
+  };
+}
+
+function travelAddressLabel({ name, addr1, city, state, zip5, county }) {
+  let label = name || addr1;
+  if (city) label += `, ${city}`;
+  if (state) label += `, ${state}`;
+  if (zip5) label += ` ${zip5}`;
+  if (county) label += ` (${county} County)`;
+  return label;
 }
 
 export default function AddressAutocomplete({
