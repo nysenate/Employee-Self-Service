@@ -6,7 +6,7 @@ export function useResponsibilityCenterHeadSearch(term) {
     queryKey: ["respctr", "head", "search", term],
     queryFn: () => {
       return fetchApiJson(
-        `/respctr/head/search?limit=ALL&offset=1&term=${term}`,
+        `/respctr/head/search?limit=ALL&offset=1&term=${encodeURIComponent(term)}`,
       ).then((body) => body.result);
     },
     staleTime: 1000 * 60 * 1,
