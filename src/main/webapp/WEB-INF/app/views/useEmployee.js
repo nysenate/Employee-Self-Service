@@ -24,7 +24,7 @@ export function useEmployee(empId, detail = true, throwOnError = true) {
     },
     enabled: !!empId,
     staleTime: 60000,
-    retry: throwOnError,
+    ...(throwOnError ? {} : { retry: false }),
     throwOnError,
   });
 }
