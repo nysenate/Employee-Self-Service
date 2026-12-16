@@ -6,10 +6,14 @@ export function buildQueryString(params) {
     if (params[key] !== "" && params[key] != null) {
       if (Array.isArray(params[key]) && params[key].length > 0) {
         params[key].forEach((value) => {
-          keyValuePairs.push(key + "=" + value);
+          keyValuePairs.push(
+            encodeURIComponent(key) + "=" + encodeURIComponent(value),
+          );
         });
       } else if (!Array.isArray(params[key])) {
-        keyValuePairs.push(key + "=" + params[key]);
+        keyValuePairs.push(
+          encodeURIComponent(key) + "=" + encodeURIComponent(params[key]),
+        );
       }
     }
   }
