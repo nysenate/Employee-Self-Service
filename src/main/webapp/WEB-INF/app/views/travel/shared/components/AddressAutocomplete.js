@@ -53,7 +53,6 @@ export default function AddressAutocomplete({
     if (!isReady || !Autocomplete || !inputRef.current) return undefined;
     const autocomplete = new Autocomplete(inputRef.current, {
       fields: ["address_components", "formatted_address", "name", "place_id"],
-      types: ["address"],
     });
     const listener = autocomplete.addListener("place_changed", () => {
       const address = placeToTravelAddress(autocomplete.getPlace());
