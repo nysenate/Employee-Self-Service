@@ -46,12 +46,11 @@ function workAddress(emp) {
     return "";
   }
 
-  const street = [addr.addr1, addr.addr2].filter(Boolean).join(", ");
-  const cityStateZip = [addr.city, addr.state, addr.zip5]
-    .filter(Boolean)
-    .join(" ");
+  const stateZip = [addr.state, addr.zip5].filter(Boolean).join(" ");
 
-  return [street, cityStateZip].filter(Boolean).join(", ");
+  return [addr.addr1, addr.addr2, addr.city, stateZip]
+    .filter(Boolean)
+    .join(", ");
 }
 
 function supervisorName(transactions) {
