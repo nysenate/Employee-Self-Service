@@ -87,9 +87,11 @@ it.each([
       openLabel === "Assign Task" ? (
         <PotentialAssignmentsTable
           potentialAssignments={[{ employee, tasks: [task] }]}
+          state={{ sort: [] }}
         />
       ) : (
         <AssignmentsTable
+          sorting={{ sort: [] }}
           taskAssignments={[
             {
               employee,
@@ -164,7 +166,7 @@ it("retains reporting rows and the matching CSV filters while searching", async 
     ),
   );
   function Results({ name }) {
-    const state = { name, respCtrHead: [], limit: 10, offset: 1 };
+    const state = { name, respCtrHead: [], limit: 10, offset: 1, sort: [] };
     const query = useSearchTaskAssignments(state);
     return (
       <AssignmentsSummary

@@ -11,6 +11,8 @@ import {
 import Modal from "../../../../../components/Modal";
 import { isoToMediumDate } from "../../../../../utils/dateUtils";
 import Button from "app/components/Button";
+import SortableHeader, { SORT_KEYS } from "../SortableHeader";
+import { toggleSort } from "./todoAssignmentActions";
 
 export default function PotentialAssignmentsTable({
   potentialAssignments,
@@ -49,6 +51,10 @@ export default function PotentialAssignmentsTable({
       setSelectedEmpId(empId);
     }
   };
+  const sorting = {
+    sort: state.sort,
+    onSort: (sortKeys) => dispatch(toggleSort(sortKeys)),
+  };
 
   return (
     <div className="py-3">
@@ -63,9 +69,19 @@ export default function PotentialAssignmentsTable({
       <table className="table">
         <thead>
           <tr className="table__head__row">
-            <th className="w-20">Unassigned/ Active</th>
-            <th>Name</th>
-            <th>Office</th>
+            <SortableHeader
+              className="w-20"
+              sortKeys={SORT_KEYS.completed}
+              {...sorting}
+            >
+              Unassigned/ Active
+            </SortableHeader>
+            <SortableHeader sortKeys={SORT_KEYS.name} {...sorting}>
+              Name
+            </SortableHeader>
+            <SortableHeader sortKeys={SORT_KEYS.office} {...sorting}>
+              Office
+            </SortableHeader>
           </tr>
         </thead>
         <tbody className="table__body table__body--striped table__body--highlight">

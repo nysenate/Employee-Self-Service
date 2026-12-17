@@ -5,6 +5,7 @@ export const TOGGLE_EXCLUDE_MEMBERS = "TOGGLE_EXCLUDE_MEMBERS";
 export const SET_RESP_CTR_HEADS = "SET_RESP_CTR_HEADS";
 export const SET_EMP_NAME = "SET_EMP_NAME";
 export const SET_OFFSET = "SET_OFFSET";
+export const TOGGLE_SORT = "TOGGLE_SORT";
 
 // Actions
 export const clearTrainings = () => ({
@@ -34,4 +35,9 @@ export const setEmpName = (name) => ({
 export const setOffset = (offset) => ({
   type: SET_OFFSET,
   payload: { offset },
+});
+
+export const toggleSort = (sortKeys) => ({
+  type: TOGGLE_SORT,
+  payload: { sortKeys },
 });

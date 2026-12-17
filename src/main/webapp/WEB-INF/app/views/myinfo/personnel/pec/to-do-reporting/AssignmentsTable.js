@@ -17,8 +17,11 @@ import {
   useManuallyOverrideCompletionStatus,
   overrideErrorMessage,
 } from "app/views/myinfo/personnel/pec/useTaskAssignment";
+import SortableHeader, {
+  SORT_KEYS,
+} from "app/views/myinfo/personnel/pec/SortableHeader";
 
-export default function AssignmentsTable({ taskAssignments }) {
+export default function AssignmentsTable({ taskAssignments, sorting }) {
   // Assignment details will be displayed for the row of this employee. Only display one row details at a time.
   const [selectedEmpId, setSelectedEmpId] = useState(null);
 
@@ -35,9 +38,14 @@ export default function AssignmentsTable({ taskAssignments }) {
       <table className="table">
         <thead>
           <tr className="table__head__row">
+            {/* Not sortable: no server sort key orders by what Remaining shows. */}
             <th className="w-20 text-center">Remaining</th>
-            <th>Name</th>
-            <th>Office</th>
+            <SortableHeader sortKeys={SORT_KEYS.name} {...sorting}>
+              Name
+            </SortableHeader>
+            <SortableHeader sortKeys={SORT_KEYS.office} {...sorting}>
+              Office
+            </SortableHeader>
           </tr>
         </thead>
         <tbody className="table__body table__body--striped table__body--highlight">
