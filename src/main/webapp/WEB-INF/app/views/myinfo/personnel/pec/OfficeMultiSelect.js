@@ -8,6 +8,7 @@ import {
   ComboboxInput,
   ComboboxOption,
   ComboboxOptions,
+  Label,
 } from "@headlessui/react";
 import { useResponsibilityCenterHeadSearch } from "./respctrHeadQueries";
 import LoadingStatus from "app/components/LoadingStatus";
@@ -56,26 +57,6 @@ export default function OfficeMultiSelect({ onChange }) {
           Please try again.
         </ErrorAlert>
       )}
-      <div className="font-light">Offices</div>
-      <div>
-        {selectedOffices.length > 0 && (
-          <ul>
-            {selectedOffices.map((office) => (
-              <li
-                key={office.code}
-                className="my-1 flex w-64 cursor-pointer items-center justify-between rounded bg-teal-600 px-3 text-white"
-                onClick={() => removeSelectedOffice(office)}
-              >
-                <div>{office.name}</div>
-                <XMarkIcon className="size-4"></XMarkIcon>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      {respctrHeadSearchQuery.isFetching && (
-        <LoadingStatus message="Updating offices…" />
-      )}
       <Combobox
         multiple
         immediate
@@ -83,6 +64,28 @@ export default function OfficeMultiSelect({ onChange }) {
         onChange={(offices) => setSelectedOffices(offices)}
         onClose={() => setTerm("")}
       >
+        <Label as="div" passive className="font-light">
+          Offices
+        </Label>
+        <div>
+          {selectedOffices.length > 0 && (
+            <ul>
+              {selectedOffices.map((office) => (
+                <li
+                  key={office.code}
+                  className="my-1 flex w-64 cursor-pointer items-center justify-between rounded bg-teal-600 px-3 text-white"
+                  onClick={() => removeSelectedOffice(office)}
+                >
+                  <div>{office.name}</div>
+                  <XMarkIcon className="size-4"></XMarkIcon>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {respctrHeadSearchQuery.isFetching && (
+          <LoadingStatus message="Updating offices…" />
+        )}
         <div className="relative w-64">
           <ComboboxInput
             aria-label="Offices"
