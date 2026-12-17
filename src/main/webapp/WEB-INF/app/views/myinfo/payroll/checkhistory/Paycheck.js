@@ -38,7 +38,7 @@ export default function Paycheck({ summary }) {
         </thead>
         <tbody className="table__body table__body--striped table__body--highlight">
           {summary.paychecks.map((p, i) => (
-            <tr key={p.payPeriod} className="table__row">
+            <tr key={p.checkDate} className="table__row">
               <td
                 className={clsx(
                   "table__cell",
