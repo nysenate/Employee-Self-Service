@@ -19,3 +19,28 @@ export function validatePurpose(draft) {
 
   return errors;
 }
+
+const SPACE_OR_HIDDEN_RUN = /(?:(?![\n\r])[ \p{Cc}\p{Cf}])+/gu;
+
+function cleanText(text) {
+  if (text == null) return text;
+  return text
+    .replace(SPACE_OR_HIDDEN_RUN, (run) => (/^ +$/.test(run) ? run : " "))
+    .trim();
+}
+
+export function cleanPurposeText(draft) {
+  const purpose = draft.amendment?.purposeOfTravel;
+  if (!purpose) return draft;
+  return {
+    ...draft,
+    amendment: {
+      ...draft.amendment,
+      purposeOfTravel: {
+        ...purpose,
+        eventName: cleanText(purpose.eventName),
+        additionalPurpose: cleanText(purpose.additionalPurpose),
+      },
+    },
+  };
+}

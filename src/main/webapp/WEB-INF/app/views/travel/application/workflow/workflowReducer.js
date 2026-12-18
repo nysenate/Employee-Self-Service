@@ -106,7 +106,7 @@ const ACTION_REDUCERS = {
         action.calculation,
       ),
     }),
-  COMPLETE_CURRENT_STEP: (state) => {
+  COMPLETE_CURRENT_STEP: (state, action) => {
     const currentIndex = stepIndex(state, state.currentStepId);
     if (currentIndex < 0 || currentIndex >= state.steps.length - 1)
       return state;
@@ -122,6 +122,7 @@ const ACTION_REDUCERS = {
     const completed = new Set([...state.completedStepIds, state.currentStepId]);
     return {
       ...state,
+      workingDraft: action.draft ?? state.workingDraft,
       dirtyRoute,
       completedStepIds: state.steps
         .filter((step) => completed.has(step.id))

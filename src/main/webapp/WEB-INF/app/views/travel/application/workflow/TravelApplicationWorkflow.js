@@ -16,7 +16,7 @@ import CancelEditsModal from "./components/CancelEditsModal";
 import { ApplicationSubmissionDialog } from "../submit/components/SubmissionModals";
 import { useUnsavedChangesGuard } from "../submit/hooks/useUnsavedChangesGuard";
 import { useUploadSupportingDocuments } from "../submit/hooks/usePurposeMutations";
-import { validatePurpose } from "../submit/purposeValidation";
+import { cleanPurposeText, validatePurpose } from "../submit/purposeValidation";
 import {
   isOutsideConus,
   validateOutboundDestinations,
@@ -124,10 +124,12 @@ export default function TravelApplicationWorkflow({
     onComplete: completeStepAction,
   });
 
-  function validateCurrentPurpose() {
-    const errors = validatePurpose(state.workingDraft);
+  function finishPurpose() {
+    const cleanedDraft = cleanPurposeText(state.workingDraft);
+    const errors = validatePurpose(cleanedDraft);
     setPurposeErrors(errors);
-    return reportValidationResult(errors);
+    if (!reportValidationResult(errors)) return null;
+    return cleanedDraft;
   }
 
   useEffect(() => {
@@ -147,10 +149,11 @@ export default function TravelApplicationWorkflow({
     setSaveError(null);
     setPendingAction("next");
     switch (state.currentStepId) {
-      case "purpose":
-        if (!validateCurrentPurpose()) return;
-        dispatch({ type: "COMPLETE_CURRENT_STEP" });
+      case "purpose": {
+        const draft = finishPurpose();
+        if (draft) dispatch({ type: "COMPLETE_CURRENT_STEP", draft });
         return;
+      }
       case "outbound":
         await routeAdvancement.advanceOutbound();
         return;
@@ -176,9 +179,11 @@ export default function TravelApplicationWorkflow({
     setSaveError(null);
     setPendingAction("save");
     switch (state.currentStepId) {
-      case "purpose":
-        if (!validateCurrentPurpose()) return;
-        break;
+      case "purpose": {
+        const draft = finishPurpose();
+        if (draft) await persistDraft(draft);
+        return;
+      }
       case "return":
         await routeAdvancement.advanceReturn("save");
         return;
