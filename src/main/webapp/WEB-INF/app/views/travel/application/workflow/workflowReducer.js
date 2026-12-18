@@ -61,18 +61,22 @@ const ACTION_REDUCERS = {
         },
       },
     }),
-  RESET_BASELINE: (state, action) => ({
-    ...state,
-    serverDraft: action.draft,
-    workingDraft: action.draft,
-    dirtyRoute: action.draft.amendment?.route
-      ? toEditableRoute(action.draft.amendment.route)
-      : state.dirtyRoute,
-    calculatedRouteBaseline: action.draft.amendment?.route
-      ? toRouteDto(toEditableRoute(action.draft.amendment.route))
-      : state.calculatedRouteBaseline,
-    calculatedExpenseBaseline: expenseSignature(action.draft),
-  }),
+  RESET_BASELINE: (state, action) => {
+    const savedDirtyRoute =
+      !needsRouteRecalculation(state) && action.draft.amendment?.route;
+    return {
+      ...state,
+      serverDraft: action.draft,
+      workingDraft: action.draft,
+      dirtyRoute: savedDirtyRoute
+        ? toEditableRoute(savedDirtyRoute)
+        : state.dirtyRoute,
+      calculatedRouteBaseline: savedDirtyRoute
+        ? toRouteDto(toEditableRoute(savedDirtyRoute))
+        : state.calculatedRouteBaseline,
+      calculatedExpenseBaseline: expenseSignature(action.draft),
+    };
+  },
   APPLY_CALCULATED_DRAFT: (state, action) => ({
     ...state,
     workingDraft: action.draft,
@@ -112,10 +116,7 @@ const ACTION_REDUCERS = {
       return state;
     const dirtyRoute =
       state.currentStepId === "purpose"
-        ? initializeOutboundRoute(
-            state.dirtyRoute,
-            state.workingDraft.traveler?.empWorkLocation?.address,
-          )
+        ? withFirstOutboundLeg(state.dirtyRoute, state.workingDraft)
         : state.currentStepId === "outbound"
           ? initializeReturnRoute(state.dirtyRoute)
           : state.dirtyRoute;
@@ -176,13 +177,26 @@ function stepIndex(state, stepId) {
   return state.steps.findIndex((step) => step.id === stepId);
 }
 
-export function hasUnsavedChanges(state) {
-  const serverRoute = toRouteDto(
-    toEditableRoute(state.serverDraft.amendment?.route ?? createEmptyRoute()),
+function withFirstOutboundLeg(route, draft) {
+  return initializeOutboundRoute(
+    route,
+    draft.traveler?.empWorkLocation?.address,
   );
+}
+
+export function hasUnsavedChanges(state) {
+  const serverRoute = toEditableRoute(
+    state.serverDraft.amendment?.route ?? createEmptyRoute(),
+  );
+  const unchangedRoutes = [
+    serverRoute,
+    withFirstOutboundLeg(serverRoute, state.serverDraft),
+  ];
   return (
     JSON.stringify(state.workingDraft) !== JSON.stringify(state.serverDraft) ||
-    JSON.stringify(toRouteDto(state.dirtyRoute)) !== JSON.stringify(serverRoute)
+    !unchangedRoutes.some((route) =>
+      routesEqual(toRouteDto(route), toRouteDto(state.dirtyRoute)),
+    )
   );
 }
 

@@ -7,6 +7,7 @@ import {
   needsRouteRecalculation,
   workflowReducer,
 } from "./workflowReducer";
+import { updateOutboundLeg } from "../submit/routeModel";
 
 describe("workflow reducer", () => {
   it("honors first and last bounds and rejects unknown navigation", () => {
@@ -69,6 +70,28 @@ describe("workflow reducer", () => {
       draft: { purpose: "Forum" },
     });
     expect(hasUnsavedChanges(state)).toBe(false);
+  });
+
+  it("counts only the traveler's edits to the pre-filled Outbound segment as unsaved", () => {
+    const savedDraft = {
+      traveler: { empWorkLocation: { address: { city: "Albany" } } },
+      amendment: { route: { outboundLegs: [], returnLegs: [] } },
+    };
+    let state = workflowReducer(createWorkflowState(savedDraft), {
+      type: "COMPLETE_CURRENT_STEP",
+    });
+    expect(state.dirtyRoute.outboundLegs[0].from.address).toEqual({
+      city: "Albany",
+    });
+    expect(hasUnsavedChanges(state)).toBe(false);
+
+    state = workflowReducer(state, {
+      type: "UPDATE_DIRTY_ROUTE",
+      route: updateOutboundLeg(state.dirtyRoute, 0, {
+        travelDate: "2026-08-12",
+      }),
+    });
+    expect(hasUnsavedChanges(state)).toBe(true);
   });
 
   it("requires sequential navigation after editing a completed purpose step", () => {

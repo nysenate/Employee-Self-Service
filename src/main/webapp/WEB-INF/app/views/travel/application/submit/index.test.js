@@ -228,6 +228,9 @@ describe("new travel application initialization", () => {
         "aria-current",
         "step",
       );
+      fireEvent.change(screen.getByLabelText("Outbound date"), {
+        target: { value: "2026-08-12" },
+      });
 
       fireEvent.click(screen.getByRole("link", { name: link }));
       fireEvent.click(
