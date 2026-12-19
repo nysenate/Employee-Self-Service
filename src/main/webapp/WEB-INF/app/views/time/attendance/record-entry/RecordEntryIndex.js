@@ -39,10 +39,12 @@ export default function RecordEntryIndex() {
   const queryClient = useQueryClient();
 
   // Only once the employee is done with the save confirmation is the record reloaded, since
-  // a submitted record is no longer theirs to enter.
-  const handleSaved = () => {
+  // a submitted record is no longer theirs to enter. The form starts over only after the
+  // reload has finished: remounting it sooner would seed its draft from the cached record,
+  // which predates the save.
+  const handleSaved = async () => {
+    await reloadTimeRecordData(queryClient);
     setFormVersion((version) => version + 1);
-    return reloadTimeRecordData(queryClient);
   };
 
   if (activeRecords.isPending) {

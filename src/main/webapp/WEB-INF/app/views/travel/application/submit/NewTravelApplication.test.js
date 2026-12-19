@@ -275,6 +275,202 @@ describe("new travel application workflow shell", () => {
     },
   );
 
+  it("refuses a name of only invisible characters on Save", async () => {
+    const draft = returnReadyDraft();
+    draft.amendment.purposeOfTravel.eventType = {
+      name: "Forum",
+      displayName: "Forum",
+      requiresName: true,
+    };
+    renderWorkflow(draft);
+    await screen.findByRole("option", { name: "Forum" });
+    const name = screen.getByLabelText("Name of the Forum");
+    fireEvent.change(name, { target: { value: "\u200B\t\u2060" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The forum name is required.",
+    );
+    expect(
+      fetch.mock.calls.map(([, options]) => options?.method),
+    ).not.toContain("POST");
+  });
+
+  it.each(["Save", "Next"])(
+    "sends the purpose text cleaned after %s on Purpose",
+    async (action) => {
+      const forum = { name: "Forum", displayName: "Forum", requiresName: true };
+      const draft = returnReadyDraft();
+      draft.amendment.purposeOfTravel.eventType = forum;
+      draft.amendment.route.outboundLegs[0].to.address.county = "Erie";
+      draft.amendment.route.returnLegs[0].from.address.county = "Erie";
+      const sentDrafts = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url, options = {}) => {
+          if (String(url).includes("/config"))
+            return successfulResponse({ config: { googleApiKey: "test-key" } });
+          if (String(url).endsWith("/travel/event-types"))
+            return successfulResponse([forum]);
+          if (String(url).endsWith("/travel/mode-of-transportation"))
+            return successfulResponse([
+              { methodOfTravel: "TRAIN", displayName: "Train" },
+            ]);
+          if (options.method === "PATCH") {
+            const routeDraft = JSON.parse(options.body).draft;
+            sentDrafts.push(routeDraft);
+            return successfulResponse(calculatedExpenseDraft(routeDraft));
+          }
+          if (options.method === "POST") {
+            const savedDraft = JSON.parse(options.body);
+            sentDrafts.push(savedDraft);
+            return successfulResponse(savedDraft);
+          }
+          return successfulResponse(draft);
+        }),
+      );
+      renderWorkflow(draft);
+      await screen.findByRole("option", { name: "Forum" });
+      const name = screen.getByLabelText("Name of the Forum");
+      fireEvent.change(name, { target: { value: "  Budget\t\u200Bforum  " } });
+      fireEvent.change(
+        screen.getByLabelText("Additional information (optional)"),
+        { target: { value: "  Agency \u200B meeting\nDay\ttwo  " } },
+      );
+      expect(name).toHaveValue("  Budget\t\u200Bforum  ");
+
+      if (action === "Save") {
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+        expect(await screen.findByText("Draft saved")).toBeVisible();
+      } else {
+        await advanceToReturn();
+        fireEvent.change(screen.getByLabelText("Return date"), {
+          target: { value: "2026-08-12" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Next" }));
+        await screen.findByRole("heading", { name: "Expenses" });
+      }
+      expect(sentDrafts).toHaveLength(1);
+      expect(sentDrafts[0].amendment.purposeOfTravel).toMatchObject({
+        eventName: "Budget forum",
+        additionalPurpose: "Agency meeting\nDay two",
+      });
+    },
+  );
+
+  it("keeps uncalculated route edits on the page after Save on Purpose", async () => {
+    const draft = returnReadyDraft();
+    draft.amendment.route.outboundLegs[0].to.address.county = "Erie";
+    draft.amendment.route.returnLegs[0].from.address.county = "Erie";
+    const savedDrafts = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url, options = {}) => {
+        if (String(url).includes("/config"))
+          return successfulResponse({ config: { googleApiKey: "test-key" } });
+        if (String(url).endsWith("/travel/event-types"))
+          return successfulResponse([{ name: "Forum", displayName: "Forum" }]);
+        if (String(url).endsWith("/travel/mode-of-transportation"))
+          return successfulResponse([
+            { methodOfTravel: "TRAIN", displayName: "Train" },
+          ]);
+        if (options.method === "POST") {
+          const savedDraft = JSON.parse(options.body);
+          savedDrafts.push(savedDraft);
+          return successfulResponse(savedDraft);
+        }
+        return successfulResponse(draft);
+      }),
+    );
+    renderWorkflow(draft);
+    await screen.findByRole("option", { name: "Forum" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.change(screen.getByLabelText("Outbound date"), {
+      target: { value: "2026-08-12" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Return" })).toHaveAttribute(
+        "aria-current",
+        "step",
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Purpose.*completed/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Draft saved")).toBeVisible();
+    expect(savedDrafts).toHaveLength(1);
+    expect(savedDrafts[0].amendment.route.outboundLegs[0].travelDate).toBe(
+      "08/10/2026",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByLabelText("Outbound date")).toHaveValue("2026-08-12");
+    const unload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+  });
+
+  it.each([false, true])(
+    "warns on leaving after Save on Purpose only when Outbound was edited (edited=%s)",
+    async (editsRoute) => {
+      const draft = {
+        traveler: {
+          empWorkLocation: {
+            address: routeAddress("Albany, NY 12207", "Albany"),
+          },
+        },
+        amendment: {
+          purposeOfTravel: {
+            eventType: { name: "Forum", displayName: "Forum" },
+          },
+          route: { outboundLegs: [], returnLegs: [] },
+        },
+      };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url, options = {}) => {
+          if (String(url).includes("/config"))
+            return successfulResponse({ config: { googleApiKey: "test-key" } });
+          if (String(url).endsWith("/travel/event-types"))
+            return successfulResponse([
+              { name: "Forum", displayName: "Forum" },
+            ]);
+          if (options.method === "POST")
+            return successfulResponse(JSON.parse(options.body));
+          return successfulResponse([]);
+        }),
+      );
+      renderWorkflow(draft);
+      await screen.findByRole("option", { name: "Forum" });
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(screen.getByLabelText("Origin")).toHaveValue("Albany, NY 12207");
+      if (editsRoute)
+        fireEvent.change(screen.getByLabelText("Outbound date"), {
+          target: { value: "2026-08-12" },
+        });
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByText("Draft saved")).toBeVisible();
+
+      const unload = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(unload);
+      expect(unload.defaultPrevented).toBe(editsRoute);
+      fireEvent.click(
+        screen.getByRole("link", { name: "Travel history link" }),
+      );
+      if (editsRoute)
+        expect(
+          screen.getByRole("dialog", { name: "Leave this application?" }),
+        ).toBeVisible();
+      else
+        expect(
+          await screen.findByRole("heading", { name: "Travel history" }),
+        ).toBeVisible();
+    },
+  );
+
   it("resumes Save after a manual county prompt and retains Return when saving fails", async () => {
     const draft = returnReadyDraft();
     const fetchMock = vi.fn(async (url, options = {}) => {

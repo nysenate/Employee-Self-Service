@@ -10,6 +10,7 @@ export const UPDATE_CONT_SERV_DATE = "UPDATE_CONT_SERV_DATE";
 export const SET_RESP_CTR_HEADS = "SET_RESP_CTR_HEADS";
 export const SET_EMP_NAME = "SET_EMP_NAME";
 export const SET_OFFSET = "SET_OFFSET";
+export const TOGGLE_SORT = "TOGGLE_SORT";
 
 export const PAGE = "PAGE";
 
@@ -56,4 +57,9 @@ export const setEmpName = (name) => ({
 export const setOffset = (offset) => ({
   type: SET_OFFSET,
   payload: { offset },
+});
+
+export const toggleSort = (sortKeys) => ({
+  type: TOGGLE_SORT,
+  payload: { sortKeys },
 });

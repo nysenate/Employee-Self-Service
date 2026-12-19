@@ -9,9 +9,11 @@ import {
   SET_OFFSET,
   SET_RESP_CTR_HEADS,
   TOGGLE_INACTIVE_TRAININGS,
+  TOGGLE_SORT,
   TOGGLE_TRAINING,
   UPDATE_CONT_SERV_DATE,
 } from "app/views/myinfo/personnel/pec/to-do-reporting/todoReportingActions";
+import { nextSort } from "app/views/myinfo/personnel/pec/SortableHeader";
 import EmployeeFilters from "app/views/myinfo/personnel/pec/to-do-reporting/EmployeeFilters";
 import { setEmpName } from "./todoReportingActions";
 import InputDebounced from "app/components/InputDebounced";
@@ -86,6 +88,12 @@ function filterReducer(state, action) {
         ...state,
         offset: action.payload.offset,
       };
+    case TOGGLE_SORT:
+      return {
+        ...state,
+        sort: nextSort(state.sort, action.payload.sortKeys),
+        offset: 1,
+      };
     default:
       return {
         ...state,
@@ -104,7 +112,7 @@ const initialState = {
   respCtrHead: [],
   limit: 10,
   offset: 1,
-  sort: ["NAME:ASC", "OFFICE:ASC"],
+  sort: [],
 };
 
 export default function ToDoReporting() {

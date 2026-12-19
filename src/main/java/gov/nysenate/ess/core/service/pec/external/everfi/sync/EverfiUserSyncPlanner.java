@@ -1,7 +1,7 @@
 package gov.nysenate.ess.core.service.pec.external.everfi.sync;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -42,7 +42,7 @@ public class EverfiUserSyncPlanner {
      * candidate remotes for the same employee can produce additional FLAG entries beyond that base.
      * Pure: same inputs → same output, no IO.
      */
-    List<PlannedAction> plan(@NotNull Set<DesiredUser> desiredUsers, @NotNull RemoteUserIndex remoteUserIndex) {
+    List<PlannedAction> plan(@NonNull Set<DesiredUser> desiredUsers, @NonNull RemoteUserIndex remoteUserIndex) {
         List<PlannedAction> plannedActions = new ArrayList<>();
         Set<Integer> desiredEmployeeIds = desiredUsers.stream().map(DesiredUser::employeeId).collect(Collectors.toSet());
 

@@ -10,7 +10,6 @@
     "@date-fns/utc": "^2.1.0",
     "@headlessui/react": "^2.2.0",
     "@heroicons/react": "^2.1.5",
-    "@hookform/resolvers": "^5.2.2",
     "@stomp/stompjs": "^7.1.1",
     "@tanstack/react-query": "^5.40.1",
     "@tanstack/react-query-devtools": "^5.40.1",
@@ -39,8 +38,7 @@
     "react-router-dom": "^6.23.1",
     "sockjs-client": "^1.6.1",
     "tailwind-merge": "^3.4.0",
-    "use-debounce": "^10.0.4",
-    "zod": "^4.1.12"
+    "use-debounce": "^10.0.4"
   },
   "scripts": {
     "build": "NODE_ENV='production' webpack",
@@ -80,7 +78,6 @@
     "jsdom": "^25.0.1",
     "postcss": "^8.4.0",
     "postcss-loader": "^6.2.1",
-    "postcss-nested": "^7.0.0",
     "prettier": "^3.5.3",
     "prettier-plugin-tailwindcss": "^0.6.0",
     "style-loader": "^2.0.0",

@@ -39,7 +39,9 @@ export default function AccrualProjectionsIndex() {
  * an arbitrary employee, by the Employee Search page.
  */
 export function AccrualProjectionsSection({ empId }) {
-  const employee = useEmployee(empId);
+  // Only used to tell a temporary employee why they have no accruals. Supervisors can't read
+  // their employees' details, so the page must not fail without them.
+  const employee = useEmployee(empId, true, false);
 
   /*
    * The legacy page asked for this year plus the previous six months: the projections are all

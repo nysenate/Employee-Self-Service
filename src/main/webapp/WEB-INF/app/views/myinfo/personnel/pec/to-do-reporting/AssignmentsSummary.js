@@ -2,7 +2,10 @@ import ErrorAlert from "app/components/ErrorAlert";
 import React from "react";
 import LoadingStatus from "app/components/LoadingStatus";
 import AssignmentsTable from "app/views/myinfo/personnel/pec/to-do-reporting/AssignmentsTable";
-import { setOffset } from "app/views/myinfo/personnel/pec/to-do-reporting/todoReportingActions";
+import {
+  setOffset,
+  toggleSort,
+} from "app/views/myinfo/personnel/pec/to-do-reporting/todoReportingActions";
 import { searchTaskAssignmentsQueryParams } from "app/views/myinfo/personnel/pec/useTaskAssignment";
 import Pagination from "app/components/Pagination";
 
@@ -78,6 +81,10 @@ export default function AssignmentsSummary({
             />
             <AssignmentsTable
               taskAssignments={taskAssignmentQuery.data.result}
+              sorting={{
+                sort: state.sort,
+                onSort: (sortKeys) => dispatch(toggleSort(sortKeys)),
+              }}
             />
             <Pagination
               limit={displayedState.limit}

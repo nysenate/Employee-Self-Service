@@ -3,7 +3,7 @@ package gov.nysenate.ess.core.service.mail;
 import com.google.common.collect.ImmutableList;
 import gov.nysenate.ess.core.config.RuntimeLevel;
 import org.apache.commons.validator.routines.EmailValidator;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -138,7 +138,7 @@ public class MimeSendMailService extends JavaMailSenderImpl implements SendMailS
      * {@inheritDoc}
      */
     @Override
-    protected void doSend(@NotNull MimeMessage[] mimeMessages, Object[] originalMessages) throws MailException {
+    protected void doSend(MimeMessage @NonNull [] mimeMessages, Object[] originalMessages) throws MailException {
         if (testModeEnabled) {
             logIntendedRecipients(mimeMessages);
         }

@@ -6,8 +6,8 @@ import gov.nysenate.ess.core.model.personnel.Employee;
 import gov.nysenate.ess.core.model.personnel.Gender;
 import gov.nysenate.ess.core.model.personnel.MaritalStatus;
 import gov.nysenate.ess.core.model.personnel.PersonnelStatus;
+import org.jspecify.annotations.NonNull;
 
-import javax.annotation.Nonnull;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
@@ -22,8 +22,7 @@ public class MinimalEmployeeRowMapper extends BaseRowMapper<Employee> {
     }
 
     @Override
-    @Nonnull
-    public Employee mapRow(ResultSet rs, int rowNum) throws SQLException {
+    public @NonNull Employee mapRow(ResultSet rs, int rowNum) throws SQLException {
         Employee emp = new Employee();
         emp.setEmployeeId(rs.getInt(pfx + "NUXREFEM"));
         emp.setSupervisorId(rs.getInt(pfx + "NUXREFSV"));

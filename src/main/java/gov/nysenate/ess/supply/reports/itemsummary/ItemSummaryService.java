@@ -6,11 +6,11 @@ import gov.nysenate.ess.supply.item.model.SupplyItem;
 import gov.nysenate.ess.supply.requisition.model.Requisition;
 import gov.nysenate.ess.supply.requisition.model.RequisitionQuery;
 import gov.nysenate.ess.supply.requisition.service.RequisitionService;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Nullable;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -38,8 +38,8 @@ public class ItemSummaryService {
      * @param commodityCode
      */
     public List<ItemSummary> createItemRequisitionSummaries(
-            @NotNull LocalDateTime from,
-            @NotNull LocalDateTime to,
+            @NonNull LocalDateTime from,
+            @NonNull LocalDateTime to,
             @Nullable String locationCode,
             @Nullable String commodityCode) {
         // Fetch Requisitions

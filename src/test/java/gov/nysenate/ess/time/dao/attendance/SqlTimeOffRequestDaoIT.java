@@ -11,15 +11,13 @@ import gov.nysenate.ess.time.model.attendance.TimeOffStatus;
 import gov.nysenate.ess.time.model.payroll.MiscLeaveType;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.sql.Time;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,10 +25,7 @@ import static org.junit.Assert.*;
 
 @Category(IntegrationTest.class)
 @Transactional(DatabaseConfig.localTxManager)
-public class SqlTimeOffRequestDaoTest extends BaseTest {
-
-    private static final Logger logger = LoggerFactory.getLogger(SqlTimeOffRequestDaoTest.class);
-
+public class SqlTimeOffRequestDaoIT extends BaseTest {
     @Autowired
     private SqlTimeOffRequestDao sqlTimeOffRequestDao;
 
@@ -354,7 +349,7 @@ public class SqlTimeOffRequestDaoTest extends BaseTest {
         request.setDays(dayList);
 
         String text = "I am a comment";
-        TimeOffRequestComment commentOne = new TimeOffRequestComment(requestId, 123, text);
+        TimeOffRequestComment commentOne = new TimeOffRequestComment(requestId, 123, nowInMicros(), text);
         List<TimeOffRequestComment> commentList = new ArrayList<>();
         commentList.add(commentOne);
         request.setComments(commentList);
@@ -462,7 +457,7 @@ public class SqlTimeOffRequestDaoTest extends BaseTest {
         comments.add(commentTwo);
         comments.add(commentThree);
         request.setComments(comments);
-        LocalDateTime newTimestamp = LocalDateTime.now();
+        LocalDateTime newTimestamp = nowInMicros();
         request.setTimestamp(newTimestamp);
 
         //update the request
@@ -576,6 +571,9 @@ public class SqlTimeOffRequestDaoTest extends BaseTest {
         assertTrue("Employee 2's request was not returned.", EmpIds.contains(2));
     }
 
-
+    /** Postgres timestamps hold microseconds, and the system clock can report nanoseconds. */
+    private static LocalDateTime nowInMicros() {
+        return LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+    }
 }
 

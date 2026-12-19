@@ -7,8 +7,6 @@ import gov.nysenate.ess.core.service.period.PayPeriodService;
 import gov.nysenate.ess.time.model.attendance.AttendanceRecord;
 import org.junit.Test;
 import org.junit.experimental.categories.Category;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
@@ -19,11 +17,7 @@ import static java.math.BigDecimal.ZERO;
 import static org.junit.Assert.assertEquals;
 
 @Category(IntegrationTest.class)
-public class AttendanceDaoTest extends BaseTest
-{
-
-    private static final Logger logger = LoggerFactory.getLogger(AttendanceDaoTest.class);
-
+public class AttendanceDaoIT extends BaseTest {
     @Autowired private AttendanceDao attendanceDao;
     @Autowired private PayPeriodService periodService;
 

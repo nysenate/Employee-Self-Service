@@ -9,8 +9,10 @@ import {
   SET_RESP_CTR_HEADS,
   setEmpName,
   TOGGLE_EXCLUDE_MEMBERS,
+  TOGGLE_SORT,
   TOGGLE_TRAINING,
 } from "./todoAssignmentActions";
+import { nextSort } from "../SortableHeader";
 import { useSearchPotentialAssignments } from "../useTaskAssignment";
 import PotentialAssignmentsSummary from "./PotentialAssignmentsSummary";
 import EmployeeFilters from "./EmployeeFilters";
@@ -58,6 +60,12 @@ function filterReducer(state, action) {
         ...state,
         offset: action.payload.offset,
       };
+    case TOGGLE_SORT:
+      return {
+        ...state,
+        sort: nextSort(state.sort, action.payload.sortKeys),
+        offset: 1,
+      };
     default:
       return {
         ...state,
@@ -74,6 +82,7 @@ const initialState = {
   offset: 1,
   empActive: true,
   taskActive: true,
+  sort: [],
 };
 
 export default function ToDoAssignment() {

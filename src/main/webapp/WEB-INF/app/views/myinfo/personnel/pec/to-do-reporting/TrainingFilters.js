@@ -90,7 +90,7 @@ export default function TrainingFilters({ state, dispatch }) {
         )}
         &nbsp;
         <div>
-          <label className="font-light">
+          <label className="font-light" htmlFor="completionStatus">
             Completion Status for Selected Training(s)
           </label>
           <CompletionStatusSelect state={state} dispatch={dispatch} />
@@ -166,6 +166,7 @@ function CompletionStatusSelect({ state, dispatch }) {
 
   return (
     <select
+      id="completionStatus"
       className="select mt-1"
       value={state.totalCompletion}
       onChange={(e) => dispatch(updateCompletionStatus(e.target.value))}

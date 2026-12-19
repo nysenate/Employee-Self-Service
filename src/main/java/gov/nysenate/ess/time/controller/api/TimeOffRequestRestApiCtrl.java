@@ -14,6 +14,7 @@ import gov.nysenate.ess.time.client.view.attendance.TimeOffRequestView;
 import gov.nysenate.ess.time.model.attendance.*;
 import gov.nysenate.ess.time.model.auth.EssTimePermission;
 import gov.nysenate.ess.time.service.attendance.EssTimeOffRequestService;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,6 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Nullable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -78,9 +78,9 @@ public class TimeOffRequestRestApiCtrl extends BaseRestApiCtrl {
      */
     @RequestMapping(value="/employee/{empId:\\d+}", method = RequestMethod.GET)
     public List<TimeOffRequestView> getEmployeeRequestsJson(@PathVariable int empId,
-                                                            @Nullable @RequestParam("startRange")
+                                                            @Nullable @RequestParam(value = "startRange", required = false)
                                                             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startRange,
-                                                            @Nullable @RequestParam("endRange")
+                                                            @Nullable @RequestParam(value = "endRange", required = false)
                                                             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endRange) {
         if(endRange == null) {
             endRange = DateUtils.THE_FUTURE;

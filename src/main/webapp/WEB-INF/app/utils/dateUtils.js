@@ -11,6 +11,16 @@ export function isoToShortDate(isoDate) {
 }
 
 /**
+ * Converts an ISO date string to a numeric date with a zero-padded month and
+ * day and a four-digit year, i.e. 04/07/2003
+ * @param isoDate an ISO date string, i.e. 2003-04-07 00:00:00
+ * @returns {string} isoDate as MM/dd/yyyy or an empty string if isoDate is invalid.
+ */
+export function isoToNumericDate(isoDate) {
+  return formatDate(isoDate, "MM/dd/yyyy");
+}
+
+/**
  * Converts an ISO date string to a short date with time format
  * i.e. 10/14/1983 02:31pm
  * @param isoDatetime

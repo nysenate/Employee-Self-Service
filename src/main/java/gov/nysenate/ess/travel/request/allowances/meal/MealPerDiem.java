@@ -3,7 +3,7 @@ package gov.nysenate.ess.travel.request.allowances.meal;
 import gov.nysenate.ess.travel.request.address.TravelAddress;
 import gov.nysenate.ess.travel.provider.senate.SenateMie;
 import gov.nysenate.ess.travel.utils.Dollars;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.time.LocalDate;
 import java.util.Objects;
@@ -23,13 +23,13 @@ public final class MealPerDiem {
     private boolean qualifiesForBreakfast;
     private boolean qualifiesForDinner;
 
-    public MealPerDiem(@NotNull TravelAddress address, @NotNull LocalDate date,
-                       @NotNull Dollars rate, @NotNull SenateMie mie) {
+    public MealPerDiem(@NonNull TravelAddress address, @NonNull LocalDate date,
+                       @NonNull Dollars rate, @NonNull SenateMie mie) {
         this(0, address, date, rate, mie, true, true, true, true);
     }
 
-    public MealPerDiem(int id, @NotNull TravelAddress address, @NotNull LocalDate date, @NotNull Dollars rate,
-                       @NotNull SenateMie mie, boolean isBreakfastRequested, boolean isDinnerRequested,
+    public MealPerDiem(int id, @NonNull TravelAddress address, @NonNull LocalDate date, @NonNull Dollars rate,
+                       @NonNull SenateMie mie, boolean isBreakfastRequested, boolean isDinnerRequested,
                        boolean qualifiesForBreakfast, boolean qualifiesForDinner) {
         this.id = id;
         this.address = Objects.requireNonNull(address);

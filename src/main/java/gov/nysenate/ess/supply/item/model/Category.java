@@ -1,6 +1,6 @@
 package gov.nysenate.ess.supply.item.model;
 
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Objects;
 
@@ -40,7 +40,7 @@ public final class Category implements Comparable<Category> {
     }
 
     @Override
-    public int compareTo(@NotNull Category o) {
+    public int compareTo(@NonNull Category o) {
         return this.getName().compareTo(o.getName());
     }
 }

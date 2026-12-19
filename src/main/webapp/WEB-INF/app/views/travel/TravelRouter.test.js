@@ -79,6 +79,29 @@ function renderRouter(initialEntry) {
   );
 }
 
+describe("Travel landing page", () => {
+  it("sends application submitters to their travel history", async () => {
+    renderRouter("/travel");
+
+    expect(await screen.findByTestId("route")).toHaveTextContent(
+      "history:/travel/applications",
+    );
+  });
+
+  it("sends reviewers who cannot submit applications to the review queue", async () => {
+    permissionResult.mockImplementation((requested) => ({
+      data: { isPermitted: requested !== travelPermissions.submit },
+      isPending: false,
+      isSuccess: true,
+    }));
+    renderRouter("/travel");
+
+    expect(await screen.findByTestId("route")).toHaveTextContent(
+      "queue:/travel/manage/queue",
+    );
+  });
+});
+
 describe("TravelRouter compatibility routes", () => {
   it("replace-redirects the application email URL to independently loaded history details", async () => {
     renderRouter("/travel/application/42");

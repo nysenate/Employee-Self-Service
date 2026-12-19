@@ -7,7 +7,7 @@ import gov.nysenate.ess.core.service.pec.external.everfi.user.EverfiAddUserComma
 import gov.nysenate.ess.core.service.pec.external.everfi.user.EverfiUpdateUserCommand;
 import gov.nysenate.ess.core.service.pec.external.everfi.user.EverfiUser;
 import gov.nysenate.ess.core.service.pec.external.everfi.user.EverfiUserClient;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;

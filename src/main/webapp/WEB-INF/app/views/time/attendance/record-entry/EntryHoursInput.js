@@ -59,7 +59,7 @@ export default function EntryHoursInput({
       type="number"
       className={cn(
         "h-9 w-full border-0 bg-transparent text-center text-lg",
-        "[&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+        "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
         isDisabled && "cursor-not-allowed bg-gray-100",
       )}
       value={value === null || value === undefined ? "" : value}

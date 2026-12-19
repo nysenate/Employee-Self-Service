@@ -5,8 +5,8 @@ import gov.nysenate.ess.core.dao.unit.AddressRowMapper;
 import gov.nysenate.ess.core.dao.unit.LocationIdRowMapper;
 import gov.nysenate.ess.core.model.personnel.Employee;
 import gov.nysenate.ess.core.service.base.LocationService;
+import org.jspecify.annotations.NonNull;
 
-import javax.annotation.Nonnull;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -31,7 +31,7 @@ public class EmployeeRowMapper extends BaseRowMapper<Employee> {
     }
 
     @Override
-    public Employee mapRow(@Nonnull ResultSet rs, int rowNum) throws SQLException {
+    public Employee mapRow(@NonNull ResultSet rs, int rowNum) throws SQLException {
         Employee emp = new MinimalEmployeeRowMapper(pfx).mapRow(rs, rowNum);
         emp.setNid(rs.getString(pfx + "NUEMPLID"));
         emp.setJobTitle(rs.getString(pfx + "FFDEEMPTITLL"));

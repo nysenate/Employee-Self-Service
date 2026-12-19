@@ -90,6 +90,7 @@ export default function VideoCodeEntryForm({
               }
               {...register("firstCode", {
                 required: "First code is required",
+                setValueAs: (code) => code.trim(),
               })}
               autoComplete="off"
               className={`input ${errors.firstCode ? "input--invalid" : ""}`}
@@ -119,6 +120,7 @@ export default function VideoCodeEntryForm({
               }
               {...register("secondCode", {
                 required: "Second code is required",
+                setValueAs: (code) => code.trim(),
               })}
               autoComplete="off"
               className={`input ${errors.secondCode ? "input--invalid" : ""}`}

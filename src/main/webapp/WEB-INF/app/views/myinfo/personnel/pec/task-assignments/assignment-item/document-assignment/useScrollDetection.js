@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 
 /**
- * Returns true when scrolled to bottom of the page.
+ * Returns true once the page has been scrolled to the bottom while isEnabled is true,
+ * and stays true until isEnabled turns false.
+ * @param {boolean} isEnabled
  * @returns {boolean}
  */
-export default function useScrollDetection() {
-  const [isScrolledToBottom, setIsScrolledToBottom] = useState(false);
+export default function useScrollDetection(isEnabled) {
+  const [hasReachedBottom, setHasReachedBottom] = useState(false);
 
   const onScrollHandler = (e) => {
     const windowHeight = window.innerHeight;
@@ -20,15 +22,17 @@ export default function useScrollDetection() {
     );
     const scrollHeight = windowHeight + window.scrollY;
     const atBottom = docHeight - scrollHeight < 5;
-    setIsScrolledToBottom(atBottom);
+    if (atBottom) setHasReachedBottom(true);
   };
 
   useEffect(() => {
+    if (!isEnabled) return;
     document.addEventListener("scroll", onScrollHandler);
     return () => {
       document.removeEventListener("scroll", onScrollHandler);
+      setHasReachedBottom(false);
     };
-  }, []);
+  }, [isEnabled]);
 
-  return isScrolledToBottom;
+  return isEnabled && hasReachedBottom;
 }

@@ -12,8 +12,7 @@ export default function MoodleAssignment({ assignment }) {
         {assignment.completed ? (
           <Card.Header>
             Records indicate you completed the Introduction to Ethics training
-            on or before
-            {isoToLongDate(assignment.timestamp)}
+            on or before {isoToLongDate(assignment.timestamp)}
           </Card.Header>
         ) : (
           <Card.Header>

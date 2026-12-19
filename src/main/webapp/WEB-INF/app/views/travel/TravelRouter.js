@@ -3,6 +3,8 @@ import { ThemeContext, themes } from "app/ThemeContext";
 import Navigation from "app/components/Navigation";
 import AppLayout from "app/components/AppLayout";
 import RequirePermission from "app/components/RequirePermission";
+import LoadingStatus from "app/components/LoadingStatus";
+import useCheckPermission from "app/hooks/useCheckPermission";
 import { travelPermissions } from "./shared/travelPermissions";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import NotFound from "app/views/NotFound";
@@ -109,12 +111,33 @@ export default function TravelRouter() {
             }
           />
 
-          <Route path="" element={<Navigate to="applications" replace />} />
+          <Route path="" element={<TravelLanding />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </ThemeContext.Provider>
   );
+}
+
+// Senators cannot submit applications, so send them to the queue they review.
+function TravelLanding() {
+  const submit = useCheckPermission(travelPermissions.submit);
+  const review = useCheckPermission(travelPermissions.review);
+
+  if (submit.isChecking || (!submit.isAllowed && review.isChecking)) {
+    return (
+      <LoadingStatus
+        message="Checking access…"
+        layout="centered"
+        size="lg"
+        className="min-h-48 p-6"
+      />
+    );
+  }
+
+  const landing =
+    !submit.isAllowed && review.isAllowed ? "manage/queue" : "applications";
+  return <Navigate to={landing} replace />;
 }
 
 function ApplicationNotificationRedirect() {

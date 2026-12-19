@@ -1,6 +1,6 @@
 import React from "react";
 import SummarySection from "app/views/myinfo/personnel/summary/SummarySection";
-import { isoToShortDate } from "app/utils/dateUtils";
+import { isoToNumericDate } from "app/utils/dateUtils";
 import { toCurrency } from "app/utils/textUtils";
 import {
   formattedTxValue,
@@ -23,7 +23,7 @@ export default function PayrollInfo({ emp, transactions }) {
         <SummarySection.Row>
           <SummarySection.Cell>Continuous Service From</SummarySection.Cell>
           <SummarySection.Cell>
-            {formattedTxValue(transactions, "DTCONTSERV", isoToShortDate)}
+            {formattedTxValue(transactions, "DTCONTSERV", isoToNumericDate)}
           </SummarySection.Cell>
         </SummarySection.Row>
         <SummarySection.Row>

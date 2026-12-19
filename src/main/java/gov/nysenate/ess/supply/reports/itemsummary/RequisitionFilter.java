@@ -3,8 +3,8 @@ package gov.nysenate.ess.supply.reports.itemsummary;
 import gov.nysenate.ess.supply.item.LineItem;
 import gov.nysenate.ess.supply.item.model.SupplyItem;
 import gov.nysenate.ess.supply.requisition.model.Requisition;
-import org.checkerframework.checker.nullness.qual.Nullable;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,7 +61,7 @@ public class RequisitionFilter {
      * @param requisitions The list of requisitions to filter.
      * @return A list of requisitions that match all filter conditions.
      */
-    public List<Requisition> apply(@NotNull List<Requisition> requisitions) {
+    public List<Requisition> apply(@NonNull List<Requisition> requisitions) {
         return requisitions.stream()
                 .filter(conditions.stream().reduce(x -> true, Predicate::and))
                 .collect(Collectors.toList());

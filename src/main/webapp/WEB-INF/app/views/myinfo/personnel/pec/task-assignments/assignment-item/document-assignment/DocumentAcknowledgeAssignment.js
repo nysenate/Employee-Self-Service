@@ -16,8 +16,8 @@ export default function DocumentAcknowledgeAssignment({ assignment }) {
   const { data: user } = useRequireAuthedUser();
   const navigate = useNavigate();
   const acknowledgeDocumentApi = useAcknowledgeDocument();
-  const isScrolledToBottom = useScrollDetection();
   const [isDocumentReady, setIsDocumentReady] = useState(false);
+  const isScrolledToBottom = useScrollDetection(isDocumentReady);
   const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
@@ -100,7 +100,7 @@ export default function DocumentAcknowledgeAssignment({ assignment }) {
 
         {!assignment.completed && (
           <AcknowledgeBanner
-            isScrolledToBottom={isDocumentReady && isScrolledToBottom}
+            isScrolledToBottom={isScrolledToBottom}
             onAcknowledged={onAcknowledge}
             isAcknowledgmentInProgress={isAcknowledgmentInProgress}
           />
