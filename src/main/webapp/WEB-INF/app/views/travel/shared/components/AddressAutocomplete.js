@@ -1,9 +1,33 @@
 import React, { useEffect, useRef } from "react";
 import { useGooglePlaces } from "../hooks/useGooglePlaces";
 
-function component(components, type, short = false) {
-  const value = components?.find((item) => item.types.includes(type));
-  return short ? value?.short_name : value?.long_name;
+const NEW_YORK_STATE_OUTLINE = [
+  [40.488737, -74.264832],
+  [40.955011, -71.762695],
+  [41.294317, -71.932983],
+  [40.955011, -73.641357],
+  [41.100052, -73.721008],
+  [41.215854, -73.487549],
+  [41.298444, -73.55072],
+  [42.085994, -73.504028],
+  [42.747012, -73.267822],
+  [43.612217, -73.289795],
+  [45.003651, -73.300781],
+  [45.011419, -74.959717],
+  [43.612217, -77.189941],
+  [43.269206, -79.112549],
+  [42.843751, -78.936768],
+  [42.536892, -79.782715],
+  [42.000325, -79.749756],
+  [41.983994, -75.366211],
+  [41.327326, -74.783936],
+  [40.996484, -73.907776],
+  [40.653555, -74.058838],
+  [40.640009, -74.200287],
+];
+
+function component(components, type) {
+  return components?.find((item) => item.types.includes(type))?.long_name;
 }
 
 export function placeToTravelAddress(place) {
@@ -18,9 +42,9 @@ export function placeToTravelAddress(place) {
     addr1: [streetNumber, route].filter(Boolean).join(" "),
     city:
       component(parts, "locality") ??
-      component(parts, "postal_town") ??
-      component(parts, "administrative_area_level_2"),
-    state: component(parts, "administrative_area_level_1", true) ?? "",
+      component(parts, "administrative_area_level_3") ??
+      "",
+    state: component(parts, "administrative_area_level_1") ?? "",
     zip5: zip5 ?? "",
     county: (component(parts, "administrative_area_level_2") ?? "").replace(
       / County$/,
@@ -63,7 +87,10 @@ export default function AddressAutocomplete({
   useEffect(() => {
     const Autocomplete = window.google?.maps?.places?.Autocomplete;
     if (!isReady || !Autocomplete || !inputRef.current) return undefined;
+    const bounds = new window.google.maps.LatLngBounds();
+    NEW_YORK_STATE_OUTLINE.forEach(([lat, lng]) => bounds.extend({ lat, lng }));
     const autocomplete = new Autocomplete(inputRef.current, {
+      bounds,
       fields: ["address_components", "formatted_address", "name", "place_id"],
     });
     const listener = autocomplete.addListener("place_changed", () => {

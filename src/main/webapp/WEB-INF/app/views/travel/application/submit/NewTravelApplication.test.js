@@ -1,9 +1,15 @@
 import NotificationProvider from "app/components/NotificationProvider";
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NewTravelApplication from "./NewTravelApplication";
 
 function renderWorkflow(draft = { traveler: {} }) {
@@ -119,6 +125,10 @@ describe("new travel application workflow shell", () => {
         };
       }),
     );
+  });
+
+  afterEach(() => {
+    delete window.google;
   });
 
   it("marks progress, disables future steps, and retains data through Back", async () => {
@@ -470,6 +480,73 @@ describe("new travel application workflow shell", () => {
         ).toBeVisible();
     },
   );
+
+  it("warns about a destination outside the continental U.S., then goes on to Return", async () => {
+    const choosePlace = new Map();
+    window.google = {
+      maps: {
+        LatLngBounds: class {
+          extend() {}
+        },
+        places: {
+          Autocomplete: class {
+            constructor(input) {
+              choosePlace.set(input, (place) => {
+                this.place = place;
+                this.onPlaceChanged();
+              });
+            }
+            addListener(_event, listener) {
+              this.onPlaceChanged = listener;
+            }
+            getPlace() {
+              return this.place;
+            }
+          },
+        },
+      },
+    };
+    const draft = returnReadyDraft();
+    draft.amendment.route.outboundLegs[0].to = {};
+    draft.amendment.route.returnLegs = [];
+    renderWorkflow(draft);
+    await screen.findByRole("option", { name: "Forum" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    act(() =>
+      choosePlace.get(screen.getByLabelText("Destination"))({
+        place_id: "honolulu",
+        name: "Honolulu",
+        address_components: [
+          { long_name: "Honolulu", types: ["locality"] },
+          {
+            long_name: "Honolulu County",
+            types: ["administrative_area_level_2"],
+          },
+          { long_name: "Hawaii", types: ["administrative_area_level_1"] },
+          { long_name: "United States", types: ["country"] },
+          { long_name: "96813", types: ["postal_code"] },
+        ],
+      }),
+    );
+    expect(
+      await screen.findByRole("dialog", {
+        name: "Your destination is outside the continental U.S.",
+      }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Okay" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Return" })).toHaveAttribute(
+        "aria-current",
+        "step",
+      ),
+    );
+  });
 
   it("resumes Save after a manual county prompt and retains Return when saving fails", async () => {
     const draft = returnReadyDraft();

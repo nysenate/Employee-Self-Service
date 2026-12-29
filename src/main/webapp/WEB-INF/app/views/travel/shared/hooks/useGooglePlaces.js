@@ -4,14 +4,14 @@ import { useConfig } from "app/hooks/useConfig";
 let googlePlacesPromise;
 
 export function useGooglePlaces() {
-  const { data: config, isSuccess: configLoaded } = useConfig();
+  const { data: config, isPending: configPending } = useConfig();
   const [state, setState] = useState(() => ({
     isReady: Boolean(window.google?.maps?.places?.Autocomplete),
     isError: false,
   }));
 
   useEffect(() => {
-    if (state.isReady || !configLoaded) return undefined;
+    if (state.isReady || configPending) return undefined;
     if (!config?.googleApiKey) {
       setState({ isReady: false, isError: true });
       return undefined;
@@ -28,7 +28,7 @@ export function useGooglePlaces() {
     return () => {
       active = false;
     };
-  }, [config?.googleApiKey, configLoaded, state.isReady]);
+  }, [config?.googleApiKey, configPending, state.isReady]);
 
   return state;
 }

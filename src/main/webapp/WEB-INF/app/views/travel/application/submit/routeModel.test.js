@@ -12,6 +12,7 @@ import {
   setRouteAddressCounty,
   toEditableRoute,
   toRouteDto,
+  updateOutboundLeg,
 } from "./routeModel";
 
 const workAddress = {
@@ -58,6 +59,59 @@ describe("outbound route model", () => {
       methodOfTravelDescription: "Bicycle",
     });
     expect(route.outboundLegs[1].from).not.toBe(first.to);
+  });
+
+  describe("joined outbound segments", () => {
+    const leg = (from, to) => ({
+      from: { address: { zip5: from }, addressText: from },
+      to: { address: { zip5: to }, addressText: to },
+      travelDate: "01/20/2027",
+      methodOfTravelDisplayName: "Personal Auto",
+      methodOfTravelDescription: "",
+    });
+    const route = {
+      outboundLegs: [
+        leg("Albany", "Buffalo"),
+        leg("Buffalo", "Utica"),
+        leg("Utica", "Syracuse"),
+      ],
+      returnLegs: [],
+    };
+    const broadway = { address: { zip5: "10007" }, addressText: "Broadway" };
+    const rochester = { address: { zip5: "14604" }, addressText: "Rochester" };
+
+    it("start the next segment at a changed destination", () => {
+      const updated = updateOutboundLeg(route, 0, { to: broadway });
+
+      expect(updated.outboundLegs.map(({ from, to }) => [from, to])).toEqual([
+        [route.outboundLegs[0].from, broadway],
+        [broadway, route.outboundLegs[1].to],
+        [route.outboundLegs[2].from, route.outboundLegs[2].to],
+      ]);
+    });
+
+    it("start the next segment at a destination while it is typed", () => {
+      const typed = { address: null, addressText: "250 Bro" };
+
+      const updated = updateOutboundLeg(route, 1, { to: typed });
+
+      expect(updated.outboundLegs[2].from).toEqual(typed);
+    });
+
+    it("replace a next origin that was edited by hand", () => {
+      const edited = updateOutboundLeg(route, 1, { from: rochester });
+
+      const updated = updateOutboundLeg(edited, 0, { to: broadway });
+
+      expect(updated.outboundLegs[1].from).toEqual(broadway);
+    });
+
+    it("leave the previous destination alone when an origin changes", () => {
+      const updated = updateOutboundLeg(route, 1, { from: rochester });
+
+      expect(updated.outboundLegs[0].to).toEqual(route.outboundLegs[0].to);
+      expect(updated.outboundLegs[1].from).toEqual(rochester);
+    });
   });
 
   it("retains at least one segment and updates counties immutably", () => {

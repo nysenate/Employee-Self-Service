@@ -6,7 +6,6 @@ import {
   normalizeOutboundRoute,
   normalizeTravelDate,
   validateOutboundRoute,
-  validateOutboundDestinations,
   validateReturnRoute,
 } from "./routeValidation";
 
@@ -70,48 +69,49 @@ describe("outbound route validation", () => {
   ])("recognizes destinations outside CONUS", (value) => {
     expect(isOutsideConus(value)).toBe(true);
   });
+});
 
-  it("blocks continuing after the outside-CONUS advisory until corrected", () => {
-    const errors = validateOutboundRoute({
-      outboundLegs: [
-        {
-          ...validRoute.outboundLegs[0],
-          to: {
-            addressText: "Honolulu, HI 96813",
-            address: {
-              zip5: "96813",
-              country: "United States",
-              state: "HI",
-            },
-          },
-        },
-      ],
-    });
-
-    expect(errors["segment-0-to"]).toContain("continental United States");
+describe("Other mode text", () => {
+  const otherLeg = (methodOfTravelDescription) => ({
+    ...validRoute.outboundLegs[0],
+    methodOfTravelDisplayName: "Other",
+    methodOfTravelDescription,
+  });
+  const route = (description) => ({
+    outboundLegs: [otherLeg(description)],
+    returnLegs: [otherLeg(description)],
   });
 
-  it("keeps a selected outside-CONUS destination invalid independently of other errors", () => {
-    const route = {
-      outboundLegs: [
-        {
-          ...validRoute.outboundLegs[0],
-          to: {
-            addressText: "Honolulu, HI 96813",
-            address: {
-              zip5: "96813",
-              country: "United States",
-              state: "HI",
-            },
-          },
-        },
-      ],
-    };
+  it.each([
+    ["trims the ends of the text", "  padded value  ", "padded value"],
+    [
+      "replaces a run of tabs and invisible characters with one space",
+      "padded \t\u200B value",
+      "padded value",
+    ],
+    ["keeps runs of ordinary spaces", "padded  value", "padded  value"],
+  ])("%s for each segment it sends", (_, typed, sent) => {
+    const typedRoute = route(typed);
 
-    expect(validateOutboundDestinations(route)).toHaveProperty("segment-0-to");
+    const sentRoute = normalizeCompleteRoute(typedRoute);
+
+    expect(sentRoute.outboundLegs[0].methodOfTravelDescription).toBe(sent);
+    expect(sentRoute.returnLegs[0].methodOfTravelDescription).toBe(sent);
     expect(
-      validateOutboundDestinations({ ...route, unrelatedEdit: true }),
-    ).toHaveProperty("segment-0-to");
+      normalizeOutboundRoute(typedRoute).outboundLegs[0]
+        .methodOfTravelDescription,
+    ).toBe(sent);
+  });
+
+  it("refuses text of only tabs and invisible characters", () => {
+    const blankRoute = route("\u200B\t\u2060");
+
+    expect(validateOutboundRoute(blankRoute)).toEqual({
+      "segment-0-modeOther": "Specify the mode of transportation.",
+    });
+    expect(validateReturnRoute(blankRoute)).toEqual({
+      "segment-0-modeOther": "Specify the mode of transportation.",
+    });
   });
 });
 

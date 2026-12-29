@@ -75,9 +75,12 @@ export function addOutboundLeg(route) {
 export function updateOutboundLeg(route, index, changes) {
   return {
     ...route,
-    outboundLegs: route.outboundLegs.map((leg, legIndex) =>
-      legIndex === index ? { ...leg, ...changes } : leg,
-    ),
+    outboundLegs: route.outboundLegs.map((leg, legIndex) => {
+      if (legIndex === index) return { ...leg, ...changes };
+      if (legIndex === index + 1 && changes.to)
+        return { ...leg, from: { ...changes.to } };
+      return leg;
+    }),
   };
 }
 

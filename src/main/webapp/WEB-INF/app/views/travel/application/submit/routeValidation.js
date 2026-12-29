@@ -1,3 +1,5 @@
+import { cleanText } from "./cleanText";
+
 export function normalizeTravelDate(value) {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value?.trim());
   if (!match) return null;
@@ -19,21 +21,7 @@ function validAddress(address) {
 }
 
 export function validateOutboundRoute(route) {
-  return {
-    ...validateRouteLegs(route.outboundLegs),
-    ...validateOutboundDestinations(route),
-  };
-}
-
-export function validateOutboundDestinations(route) {
-  const errors = {};
-  (route.outboundLegs ?? []).forEach((leg, index) => {
-    if (leg.to?.address && isOutsideConus(leg.to.address)) {
-      errors[`segment-${index}-to`] =
-        "Travel destinations must be within the continental United States.";
-    }
-  });
-  return errors;
+  return validateRouteLegs(route.outboundLegs);
 }
 
 export function isOutsideConus(address) {
@@ -45,12 +33,14 @@ export function isOutsideConus(address) {
 }
 
 export function normalizeOutboundRoute(route) {
+  return { ...route, outboundLegs: route.outboundLegs.map(normalizeLeg) };
+}
+
+function normalizeLeg(leg) {
   return {
-    ...route,
-    outboundLegs: route.outboundLegs.map((leg) => ({
-      ...leg,
-      travelDate: normalizeTravelDate(leg.travelDate),
-    })),
+    ...leg,
+    travelDate: normalizeTravelDate(leg.travelDate),
+    methodOfTravelDescription: cleanText(leg.methodOfTravelDescription),
   };
 }
 
@@ -85,7 +75,7 @@ function validateRouteLegs(legs = []) {
       errors[`${prefix}-mode`] = "Mode of transportation is required.";
     else if (
       leg.methodOfTravelDisplayName === "Other" &&
-      !leg.methodOfTravelDescription?.trim()
+      !cleanText(leg.methodOfTravelDescription)
     )
       errors[`${prefix}-modeOther`] = "Specify the mode of transportation.";
   });
@@ -95,10 +85,7 @@ function validateRouteLegs(legs = []) {
 export function normalizeCompleteRoute(route) {
   return {
     ...normalizeOutboundRoute(route),
-    returnLegs: route.returnLegs.map((leg) => ({
-      ...leg,
-      travelDate: normalizeTravelDate(leg.travelDate),
-    })),
+    returnLegs: route.returnLegs.map(normalizeLeg),
   };
 }
 

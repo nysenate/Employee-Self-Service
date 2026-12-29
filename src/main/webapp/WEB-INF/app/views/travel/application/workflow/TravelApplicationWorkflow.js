@@ -17,10 +17,7 @@ import { ApplicationSubmissionDialog } from "../submit/components/SubmissionModa
 import { useUnsavedChangesGuard } from "../submit/hooks/useUnsavedChangesGuard";
 import { useUploadSupportingDocuments } from "../submit/hooks/usePurposeMutations";
 import { cleanPurposeText, validatePurpose } from "../submit/purposeValidation";
-import {
-  isOutsideConus,
-  validateOutboundDestinations,
-} from "../submit/routeValidation";
+import { isOutsideConus } from "../submit/routeValidation";
 import {
   addReturnLeg,
   addOutboundLeg,
@@ -370,10 +367,7 @@ export default function TravelApplicationWorkflow({
               title="Outbound"
               description="Enter the route from your origin location through every outbound destination."
               legs={state.dirtyRoute.outboundLegs}
-              errors={{
-                ...routeAdvancement.errors,
-                ...validateOutboundDestinations(state.dirtyRoute),
-              }}
+              errors={routeAdvancement.errors}
               errorSummaryRef={errorSummaryRef}
               segmentIdPrefix="outbound"
               addSegmentLabel="Add outbound segment"
